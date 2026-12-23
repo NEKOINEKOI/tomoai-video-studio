@@ -1,0 +1,2251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/tomo.svg" type="image/svg+xml"><title>TOMOAI 自动化剪辑工作台</title>
+<style>
+/* 品牌紫只做「识别 + 选中 + 主操作」；绿/琥珀/红/蓝仍是真实状态色，不混用 */
+:root{--bg:#f7f7f5;--panel:#fff;--line:#e3e3df;--text:#20201e;--muted:#6f6e69;--hint:#9a9992;--teal:#0f6e56;--teal-bg:#e1f5ee;--amber:#854f0b;--amber-bg:#faeeda;--blue:#185fa5;--blue-bg:#e6f1fb;--red:#a32d2d;--red-bg:#fcebeb;--brand:#6d28d9;--brand-hover:#7c3aed;--brand-deep:#5b21b6;--brand-bg:#f5f3ff;--brand-line:#ddd6fe;--brand-ring:rgba(109,40,217,.14)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+button,input,textarea,select{font-family:inherit}
+button{cursor:pointer;border:0.5px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:7px 13px;font-size:13px}
+button:hover{border-color:#b9b9b2}
+button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+button.primary:hover{background:var(--brand-hover);border-color:var(--brand-hover)}
+button.ghost{background:transparent}
+a.ghost{display:inline-block;text-decoration:none;color:var(--text);border:0.5px solid var(--line);border-radius:8px;padding:3px 10px;font-size:12px;background:transparent;line-height:1.6}
+a.ghost:hover{border-color:#b9b9b2}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,textarea,select{border:0.5px solid var(--line);background:#fff;color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-ring)}
+textarea{resize:vertical}
+.wrap{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{border-right:0.5px solid var(--line);background:#fbfbf9;padding:18px 14px;display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;letter-spacing:.2px}
+
+.brand-txt{min-width:0;line-height:1.25}
+.brand-txt img{display:block}.brand small{display:block;color:var(--hint);font-size:11.5px;font-weight:400;margin-top:5px;letter-spacing:.4px}
+.sec-label{font-size:12px;color:var(--hint);letter-spacing:.5px}
+.dlist{display:grid;gap:6px;max-height:46vh;overflow:auto}
+.ditem{display:flex;align-items:center;min-width:0;border:0.5px solid transparent;background:transparent;border-radius:8px;width:100%}
+.ditem:hover{background:#f0f0ec}
+.ditem.on{background:var(--brand-bg);border-color:var(--brand-line);box-shadow:inset 3px 0 0 var(--brand)}
+.ditem-main{flex:1;min-width:0;text-align:left;border:0;background:transparent;color:inherit;padding:8px 4px 8px 10px;border-radius:8px;font-size:inherit;cursor:pointer}
+.ditem-main:hover{border-color:transparent}
+.ditem-main b{display:block;font-weight:500;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ditem-main span{font-size:12px;color:var(--hint)}
+.ditem-del{flex:none;width:26px;height:26px;margin-right:6px;padding:0;display:grid;place-items:center;
+      border:0;background:transparent;color:var(--hint);border-radius:6px;opacity:.55}
+.ditem:hover .ditem-del,.ditem.on .ditem-del{opacity:1}
+.ditem-del:hover{border-color:transparent;background:var(--red-bg);color:var(--red);opacity:1}
+.ditem-del svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;background:#f0f0ec;color:var(--muted)}
+.pill.done{background:var(--teal-bg);color:var(--teal)}
+.pill[data-status]{cursor:pointer;border:0;font-family:inherit;line-height:1.6;vertical-align:baseline;user-select:none}
+.pill[data-status]:hover{filter:brightness(.95);box-shadow:0 0 0 2px rgba(26,122,66,.14)}
+.pill.pub{background:#dff3e4;color:#1a7a42}
+.main{padding:22px 28px 60px;max-width:1180px;width:100%}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:16px}
+h1{font-size:18px;font-weight:500;margin:0}
+.save{font-size:12px;color:var(--hint)}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:20px;border-bottom:0.5px solid var(--line);padding-bottom:12px}
+.step{border:0.5px solid transparent;background:transparent;color:var(--muted);padding:6px 11px;border-radius:8px;font-size:12.5px}
+.step.on{background:#fff;border-color:var(--line);color:var(--text)}
+.step.ok{color:var(--teal)}
+.card{background:var(--panel);border:0.5px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:15px;font-weight:500;margin:0}
+.card-head{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:0.5px solid var(--line)}
+.step-chip{font-size:11px;color:var(--brand-deep);background:var(--brand-bg);border-radius:5px;padding:2px 7px;letter-spacing:.5px}
+.help-toggle{margin-left:auto;font-size:11.5px;color:var(--hint);padding:3px 9px;border-color:transparent}
+.help-toggle:hover{color:var(--brand-deep);border-color:var(--brand-line)}
+.help-body{display:none;font-size:12.5px;color:var(--muted);line-height:1.7;background:#fbfbf9;border:0.5px solid var(--line);border-radius:8px;padding:10px 12px;margin:-6px 0 16px}
+.help-body.on{display:block}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row.end{justify-content:flex-end}
+.grow{flex:1;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.big-editor{width:100%;min-height:440px;font-size:15px;line-height:1.9;padding:14px 16px;border-radius:10px}
+.meta{font-size:12px;color:var(--hint);display:flex;gap:16px;margin-top:8px}
+.note{font-size:12px;color:var(--muted);line-height:1.55}
+.warn{background:var(--amber-bg);border-left:2px solid #c99a4e;border-radius:6px;padding:8px 10px;font-size:12px;color:var(--amber);line-height:1.55}
+.ok{background:var(--teal-bg);border-left:2px solid #8ac9b3;border-radius:6px;padding:8px 10px;font-size:12px;color:var(--teal);line-height:1.55}
+.err{background:var(--red-bg);border-left:2px solid #d99a9a;border-radius:6px;padding:8px 10px;font-size:12px;color:var(--red);line-height:1.55}
+.hint{font-size:11.5px;color:var(--hint);line-height:1.5}
+.field{display:grid;gap:5px;min-width:0}
+.field .f-lab{font-size:12.5px;color:var(--muted)}
+.field input,.field textarea{width:100%}
+.panel{background:#fbfbf9;border:0.5px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:12px;align-content:start;min-width:0}
+.panel-h{display:flex;align-items:baseline;gap:8px;padding-bottom:10px;border-bottom:0.5px solid var(--line)}
+.panel-h .idx{font-size:11px;color:var(--brand);font-weight:500}
+.panel-h b{font-size:13.5px;font-weight:500}
+.panel-h .desc{font-size:11.5px;color:var(--hint);margin-left:auto}
+.panel-foot{font-size:11.5px;color:var(--muted);border-top:0.5px solid var(--line);padding-top:10px;line-height:1.6}
+.panel-foot .mono{display:block;margin-top:4px;color:var(--text);font-size:11.5px;word-break:break-all}
+/* 剪映草稿：要推进去的东西，一栏一栏核对 */
+.push-list{display:grid;gap:0}
+.push-row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:0.5px solid var(--line);align-items:start}
+.push-row:last-child{border-bottom:0}
+.push-k{font-size:12.5px;color:var(--muted);font-weight:500;padding-top:1px}
+.push-v{font-size:12.5px;line-height:1.6;min-width:0;word-break:break-all}
+.push-v.ok-t{color:var(--teal)}
+.push-v.warn-t{color:var(--amber)}
+.shot{background:#f2f2ee;border:0.5px solid var(--line);border-radius:8px;padding:14px 12px;text-align:center;display:grid;gap:6px;align-content:center;min-height:92px}
+.shot .big{font-size:18px;font-weight:500;line-height:1.35;color:var(--text)}
+.shot .small{font-size:17px;color:var(--muted);line-height:1.4}
+.two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.two-col{grid-template-columns:1fr}}
+.busy{display:flex;align-items:center;gap:10px;background:var(--blue-bg);border:0.5px solid #b6d3f2;border-radius:8px;padding:11px 12px;font-size:13px;color:#0c447c;line-height:1.6}
+.spin{width:15px;height:15px;flex:none;border:2px solid rgba(12,68,124,.22);border-top-color:#0c447c;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+button:disabled{opacity:.55;cursor:wait}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:7px 9px;border-bottom:0.5px solid var(--line);vertical-align:top}
+th{color:var(--hint);font-weight:400}
+.tag{display:inline-block;background:#f2f2ee;border-radius:6px;padding:2px 7px;margin:2px 4px 2px 0;font-size:12px}
+.copy-ico{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border-radius:6px;color:var(--muted);vertical-align:middle}
+.copy-ico svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.copy-ico:hover{background:var(--brand-bg);color:var(--brand)}
+.f-lab .copy-ico{margin-left:6px}
+/* 发布包：成品优先。上面两块大字是最终要复制的东西，填表区收在下面 */
+.pub-final{display:grid;gap:12px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+@media(max-width:950px){.pub-final{grid-template-columns:1fr}}
+#autoFillGo,#publishGo,#editPublish{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+#ruleRows input{min-width:0}
+#ruleRows input[type=checkbox]{width:auto;accent-color:var(--brand)}
+.pub-card{background:#fff;border:0.5px solid var(--line);border-radius:10px;padding:13px 15px;display:grid;gap:9px}
+.pub-card .panel-h{padding-bottom:8px}
+.pub-text{font-size:16px;line-height:1.7;min-height:30px;padding:9px 12px;background:#fbfbf9;border-radius:8px;white-space:pre-wrap;word-break:break-all}
+.pub-text.empty{font-size:12.5px;color:var(--hint)}
+.pub-card .row{margin-top:1px}
+.pub-edit{margin-top:14px;border:0.5px solid var(--line);border-radius:10px;background:#fbfbf9}
+.pub-edit>summary{cursor:pointer;padding:9px 14px;font-size:12.5px;color:var(--muted);user-select:none}
+.pub-edit>summary:hover{color:var(--text)}
+.pub-edit-body{padding:2px 14px 14px;display:grid;gap:11px}
+.line-item{padding:5px 9px;border-bottom:0.5px solid var(--line);font-size:13px;display:flex;gap:10px}
+.line-item span{color:var(--hint);font-size:11px;min-width:26px}
+.mg-line{display:flex;align-items:flex-start;gap:8px;padding:5px 4px;font-size:13px;cursor:pointer;border-bottom:0.5px solid var(--line)}
+.mg-line:last-child{border-bottom:0}
+.mg-line input{margin:2px 0 0;accent-color:var(--brand);flex:none}
+.mg-line span{min-width:0;line-height:1.5}
+.line-item .chg-side{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px;min-width:0}
+mark.chg{background:#ffefb8;color:var(--text);border-radius:3px;padding:0 2px;font-weight:600}
+/* 配音稿两栏：改动标记直接落在文本里（高亮垫层 + 透明文字 textarea，编辑与高亮同框） */
+.hl-wrap{position:relative;width:100%;height:300px}
+.hl-view,.hl-input{position:absolute;inset:0;margin:0;width:100%;height:100%;padding:8px 10px;
+  border:0.5px solid var(--line);border-radius:8px;overflow:auto;box-sizing:border-box;
+  font-size:13px;line-height:1.75;letter-spacing:0;white-space:pre-wrap;word-break:break-word;
+  font-family:inherit;font-weight:400}
+.hl-view{background:#fafaf8;color:var(--text);pointer-events:none;z-index:1}
+.hl-input{background:transparent;color:transparent;caret-color:var(--text);z-index:2;resize:none}
+.hl-input::selection{background:rgba(109,40,217,.22)}
+.hl-input:focus{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-ring)}
+.hl-view mark{background:#ffe08a;color:#7a4b00;border-radius:2px;padding:0 1px;font-weight:600}
+.hl-view mark.del{background:#ffd2d2;color:#9b1c1c;text-decoration:line-through}
+.mini{padding:2px 7px;font-size:11.5px;border-radius:6px;flex:none}
+.scroll{max-height:360px;overflow:auto;border:0.5px solid var(--line);border-radius:8px}
+.kb{margin-top:14px;border:0.5px solid var(--line);border-radius:9px;background:#fbfbf9}
+.kb>summary{cursor:pointer;padding:9px 12px;font-size:12.5px;color:var(--muted);user-select:none}
+.kb>summary:hover{color:var(--text)}
+.kb-body{padding:0 12px 12px}
+.kb-item{padding:9px 10px;border-bottom:0.5px solid var(--line);font-size:12.5px}
+.kb-item:last-child{border-bottom:0}
+.kb-item .kb-name{font-weight:500;color:var(--text)}
+.kb-item .kb-path{font-size:11px;color:var(--hint);word-break:break-all}
+.kb-item .kb-snip{color:var(--muted);line-height:1.6;margin:5px 0 7px}
+.kb-item .kb-ops{display:flex;gap:6px;flex-wrap:wrap}
+.seg{display:grid;grid-template-columns:34px 60px 66px minmax(0,1fr);gap:8px;padding:8px 10px;border-bottom:0.5px solid var(--line);font-size:12.5px;align-items:start}
+.seg:last-child{border-bottom:0}
+.seg i{color:var(--hint);font-style:normal}
+.cfg{display:grid;gap:10px}
+.cfg label{display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
+.cfg input,.cfg textarea{width:100%}
+details{margin-bottom:16px}
+summary{cursor:pointer;font-size:13px;color:var(--muted);padding:6px 0}
+.hidden{display:none}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all}
+/* 流程带：三条支线共用同一套左对齐栅格，标签成列、节点成列 */
+.flow{display:grid;grid-template-columns:auto auto 20px auto 20px auto;align-items:center;
+      gap:0;margin-bottom:18px;padding:2px 0 16px}
+.flow .step{border:0.5px solid var(--line);background:var(--panel);color:var(--muted);
+      padding:6px 12px;border-radius:8px;font-size:12.5px;line-height:1.25;
+      white-space:nowrap;cursor:pointer;flex:none;min-width:74px;text-align:center;
+      transition:border-color .15s,background .15s}
+.flow .step:hover{border-color:var(--muted)}
+.flow .step.on{background:var(--brand-bg);border-color:var(--brand);color:var(--brand-deep);font-weight:500;
+      box-shadow:0 0 0 2px var(--brand-ring)}
+.flow .step.ok{color:var(--teal);border-color:#bcded3}
+/* 每行前缀同宽：短线 → 固定宽标签 → 节点，三行节点从同一条竖线起排 */
+.fentry{display:flex;align-items:center;gap:0}
+.fentry::after{content:"";flex:none;width:18px;border-top:0.5px solid var(--line)}
+.flow-tag{font-size:10.5px;color:var(--hint);letter-spacing:.5px;flex:none;
+      width:34px;text-align:right;margin:0 8px 0 0;white-space:nowrap}
+.flow-lane{display:grid;grid-template-rows:repeat(3,36px);gap:0;min-width:0;position:relative;
+      padding:0 10px;border-left:0.5px solid var(--line);border-right:0.5px solid var(--line)}
+.flow-lane::before{content:"";position:absolute;left:-3px;top:50%;width:5px;height:5px;
+      border-radius:50%;background:var(--hint);transform:translateY(-50%)}
+.flow-lane::after{content:"";position:absolute;left:10px;right:10px;top:72px;
+      border-top:0.5px dashed var(--line)}
+.flow-col{display:flex;align-items:center;min-width:0}
+.flow-col::before,.flow-col::after{content:"";border-top:0.5px solid var(--line)}
+.flow-col::before{flex:none;width:10px}
+.flow-col::after{flex:1;min-width:10px}
+.flow-arrow{flex:none;padding:0 9px;color:var(--hint);font-size:11px}
+.flow-join{position:relative;width:20px}
+.flow-join::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:0.5px solid var(--line)}
+.flow-join::before{content:"";position:absolute;left:-2.5px;top:50%;width:5px;height:5px;
+      border-radius:50%;background:var(--hint);transform:translateY(-50%);z-index:1}
+.ftail{display:flex;align-items:center;padding-left:6px}
+/* 可选素材：X 视频 / MG 竖排，虚线框表示「可跳过」，窄一点省地方 */
+.ftail.flow-opt{border:0.5px dashed var(--brand-line);border-radius:9px;padding:6px 8px;margin-left:2px;
+      flex-direction:column;gap:4px;align-self:center}
+.ftail.flow-opt .opt-or{font-size:10.5px;color:var(--hint);line-height:1}
+.drawer-mask{position:fixed;inset:0;background:rgba(32,32,30,.28);z-index:40;display:none}
+.drawer-mask.on{display:block}
+.drawer{position:fixed;left:0;top:0;bottom:0;width:440px;max-width:92vw;background:var(--bg);border-right:0.5px solid var(--line);z-index:41;transform:translateX(-102%);transition:transform .18s ease;display:flex;flex-direction:column}
+.drawer.on{transform:translateX(0)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:0.5px solid var(--line);background:var(--panel)}
+.drawer-head b{font-size:14px;font-weight:500}
+.drawer-body{overflow:auto;padding:16px 18px 40px;flex:1}
+#cfgForm .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cand{border:0.5px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px;background:#fbfbf9;display:grid;gap:8px}
+.cand .r{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;font-size:13px;align-items:start}
+.cand .r span{color:var(--hint);font-size:12px}
+
+/* Dark workspace */
+:root{color-scheme:dark;--bg:#101016;--panel:#1a1922;--line:#32303e;--text:#f0eef6;--muted:#b2aebf;--hint:#8f8b9c;--teal:#8ad6bc;--teal-bg:#17372f;--amber:#e6bd81;--amber-bg:#3a3022;--blue:#a7c7f2;--blue-bg:#202f45;--red:#ef9c9c;--red-bg:#3c242b;--brand:#9571ed;--brand-hover:#a88af4;--brand-deep:#c7b5ff;--brand-bg:#302743;--brand-line:#514266;--brand-ring:rgba(149,113,237,.2)}
+body{background:var(--bg)} .side{background:#15141c;padding:24px 16px}.main{max-width:1500px;padding:32px 36px 70px}.brand{font-weight:650;margin-bottom:14px}.card{border-radius:16px;padding:24px;box-shadow:0 10px 35px #0002}.card h2{font-size:18px;font-weight:600}.card-head{padding-bottom:18px}.top h1{font-size:20px;font-weight:600}.top{margin-bottom:24px}
+input,textarea,select{background:#121119;color:var(--text);border:1px solid var(--line)} .side,.panel,.help-body,.pub-card,.pub-edit,.pub-text,.kb,.cand,.shot,.hl-view{background:#211f2a}.ditem:hover,.step.on,.tag,.pill{background:#302d3b}.flow{display:block;overflow:auto;padding:0 0 18px;margin-bottom:22px}.workflow{display:flex;align-items:center;min-width:max-content}.flow .step{min-width:auto;padding:9px 13px}.flow .step.on{color:#eee7ff}.flow-arrow{color:#777080;padding:0 7px}.hl-input{background:transparent;color:transparent}.drawer{background:var(--bg)} a{color:#bda9ff}.busy{color:#b9d2f4}.pub-text,.line-item{color:var(--text)}
+@media(max-width:800px){.wrap{grid-template-columns:1fr}.side{border-right:0}.main{padding:20px}.dlist{max-height:150px}}
+
+.flow-map{display:flex;align-items:center;min-width:max-content}.flow-start,.flow-finish{display:flex;align-items:center}.flow-branches{display:grid;gap:8px;padding:8px 16px;border-left:1px solid var(--line);border-right:1px solid var(--line)}.flow-branches>div{display:flex;align-items:center;min-height:38px}.branch-line{width:22px;border-top:1px solid var(--line)}.flow-finish .branch-line{margin-right:6px}.flow .step.ok{color:var(--muted);border-color:var(--line)}.flow .step.on{color:#eee7ff;border-color:var(--brand)}
+#cfgForm details{border-bottom:1px solid var(--line);padding:6px 0 14px}
+#cfgForm summary{cursor:pointer;font-weight:500;font-size:14px;color:#584293;padding:6px 0}
+#cfgForm details>div{display:grid;gap:13px;padding:12px 0 4px;min-width:0}
+#cfgForm .tools{display:flex;align-items:center;gap:10px;font-size:12px;flex-wrap:wrap}
+#cfgForm a{color:#6543bd}
+#cfgForm output{font-size:12px;overflow-wrap:anywhere}
+#cfgForm{grid-template-columns:minmax(0,1fr)}
+#cfgForm footer{position:sticky;bottom:-40px;background:var(--panel);padding:12px 0;display:flex;align-items:center;gap:12px}
+/* 创作工作台 */
+.mini .glyph{width:15px;height:15px}.glyph{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button:has(.glyph){display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.icon-action{width:34px;height:34px;border:0;padding:0;background:transparent;color:var(--muted)}
+button.icon-action:hover,button.icon-action[aria-expanded=true]{background:var(--brand-bg);color:var(--brand-deep)}
+button.primary{background:#7851d4;border-color:transparent;padding:10px 19px;border-radius:10px}
+button.primary:hover{background:#8660df}
+.side{background:#16151e;gap:16px;padding:26px 18px}
+.brand{padding:0 6px;margin-bottom:9px;gap:12px;font-size:16px;letter-spacing:.8px}
+
+.side>.sec-label{padding:9px 8px 0}
+.ditem-main{padding:12px 0 12px 13px}
+.ditem-main b{margin-bottom:5px}
+.ditem-main span{font-size:11px}
+.ditem.on{box-shadow:none;border-color:transparent}
+.ditem:not(:hover):not(:focus-within) .ditem-del{opacity:0}
+#openCfg,#aboutButton{display:flex;align-items:center;gap:10px;text-align:left;justify-content:flex-start;padding:10px;border:none;color:var(--muted)}
+#openCfg:hover,#aboutButton:hover{background:var(--panel)}
+
+.main{max-width:1190px;min-width:0;margin:0 auto;padding:30px clamp(24px,4vw,72px) 56px}
+.top{align-items:center;margin-bottom:25px}
+.top h1{font-size:21px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#saveState{margin-left:auto;font-size:12px;color:var(--hint)}
+#newsEditor{flex:none;color:#d2beff;background:#272038;border-color:#43355e;padding:9px 15px}
+#newsEditor:hover{background:#362950}
+#steps{display:flex;gap:clamp(2px,1vw,18px);align-items:center;padding:0;margin-bottom:32px;border-bottom:1px solid var(--line);overflow:auto}
+#steps .step{min-width:max-content;padding:13px clamp(6px,1vw,16px);font-size:14px;background:none;border:0;border-radius:0;color:var(--muted);box-shadow:none}
+#steps .step:hover{color:white}
+#steps .step.on{color:#c2a6ff;box-shadow:inset 0 -2px #a480ff}
+#view>.card{padding:clamp(21px,2.4vw,38px);box-shadow:none;border:1px solid #2c2a37;border-radius:20px}
+#view .card-head{border:none;padding:0;margin-bottom:20px}
+#view .card-head h2{font-size:20px}
+#view .step-chip{display:none}
+.source-box{background:#13121b;border:1px solid #353240;border-radius:14px;overflow:hidden}
+.source-box:focus-within{border-color:var(--brand)}
+#sourceDraft{display:block;width:100%;padding:22px 24px 8px;background:none;border:none;box-shadow:none;min-height:clamp(180px,29vh,380px);font-size:15px;line-height:1.9}
+.source-tools,.asset-actions{display:flex;align-items:center;gap:10px}
+.source-tools{padding:10px 18px 16px;justify-content:space-between}
+#extractLinks{border:none;color:var(--brand-deep);background:#282136}
+#extractLinks:hover{background:#362950}
+.asset-actions{margin:18px 0;flex-wrap:wrap}
+#assetTips{margin-left:auto;color:var(--hint);font-size:12px}
+#assetTips[open]{flex-basis:100%}
+#assetTips textarea,#linkPanel textarea{width:100%;margin:12px 0}
+#linkPanel{border-block:1px solid var(--line);padding:16px 0;color:var(--muted);font-size:13px}
+#linkCount{padding:2px 7px;border-radius:6px;background:#302c3e;color:#cbb8f5;margin-left:6px}
+#linkPanel summary,#assetTips summary{cursor:pointer}
+#xvResult:empty{display:none}
+#view .card:has(#sourceDraft)>.row.end{margin-top:23px!important}
+#cfgForm summary,#cfgForm a{color:var(--brand-deep)}
+@media(min-width:801px){.side{height:100vh;position:sticky;top:0}.dlist{max-height:none;align-content:start;flex:1;min-height:0}}
+@media(max-width:1100px){#steps .step{font-size:13px;gap:5px;padding:12px 7px}#steps{gap:4px}}
+@media(max-width:800px){.main{padding:20px}.side{padding:16px;gap:10px}.top{flex-wrap:wrap}.dlist{max-height:120px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="side">
+    <div class="brand"><img src="/tomo.svg" alt="" width="38" height="38"><span class="brand-txt"><img src="/tomoai.svg" alt="TOMOAI" width="95"><small>自动化剪辑工作台</small></span></div>
+    <button class="primary" id="newDraft">新建草稿</button>
+    <div class="sec-label">草稿箱</div>
+    <div class="dlist" id="dlist"></div>
+    <div style="margin-top:auto;display:grid;gap:6px">
+      <button class="ghost" id="openCfg">设置</button>
+      <button class="ghost" id="aboutButton" aria-haspopup="dialog"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v2"/></svg>关于</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <h1 id="draftTitle">未命名一期</h1>
+      <span class="save" id="saveState">自动保存</span>
+      <button id="newsEditor">视频剪辑</button>
+    </div>
+
+    <nav aria-label="创作步骤" class="flow" id="steps"></nav>
+
+    <section id="view"></section>
+  </main>
+</div>
+
+<div class="drawer-mask" id="cfgMask"></div>
+<aside class="drawer" id="cfgDrawer" aria-label="设置">
+  <div class="drawer-head"><b>设置</b><button class="ghost" id="closeCfg">关闭</button></div>
+  <div class="drawer-body"><div class="card cfg" id="cfgForm"></div></div>
+</aside>
+
+<script>
+const STEPS = ["文案","配音稿校对","字幕","合成配音","标题","X视频素材","MG动画","剪映草稿","封面设计","发布包","视频下载"];
+const COPY_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+let S = {draft:null, analysis:null, step:0, cfg:null, dlist:[], report:null, voiceState:{state:"idle"},
+         aiTried:{}, aiTts:null, aiSub:null, aiTitle:null,
+         aiBusyTts:false, aiBusySub:false, aiBusyTitle:false,
+         aiTimerTts:null, aiTimerSub:null, aiTimerTitle:null,
+         aiStartTts:0, aiStartSub:0, aiStartTitle:0,
+         aiPhaseTts:"", aiPhaseSub:"", aiPhaseTitle:"",
+         aiLastTts:null, aiLastSub:null, aiLastTitle:null,
+         mgBusy:false, mgAlign:null, mgLast:null, mgSel:null, mgSentences:null, mgSentTried:null,
+         xvBusy:false, xvLast:null,
+         kb:{open:false,q:"",items:[],stat:"",full:null},
+         pubEditOpen:false};
+let saveTimer = null;
+
+const $ = (s)=>document.querySelector(s);
+const esc = (s)=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path, opt){
+  const r = await fetch(path, Object.assign({headers:{"Content-Type":"application/json"}}, opt));
+  const j = await r.json();
+  if(!r.ok) throw new Error(j.error || ("HTTP "+r.status));
+  return j;
+}
+const post = (p,b)=>api(p,{method:"POST",body:JSON.stringify(b||{})});
+function toast(msg){ $("#saveState").textContent = msg; }
+function legacyCopy(text){
+  const active=document.activeElement, sel=window.getSelection(), saved=[];
+  if(sel){ for(let i=0;i<sel.rangeCount;i++) saved.push(sel.getRangeAt(i).cloneRange()); }
+  const t=document.createElement("textarea"); t.value=text;
+  t.setAttribute("readonly","");
+  t.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;";
+  document.body.appendChild(t);
+  t.focus({preventScroll:true}); t.select(); t.setSelectionRange(0,t.value.length);
+  let ok=false;
+  try{ ok=!!document.execCommand("copy"); }catch(e){ ok=false; }
+  t.remove();
+  if(active && active.isConnected && active.focus) active.focus({preventScroll:true});
+  if(sel){ sel.removeAllRanges(); saved.forEach(r=>sel.addRange(r)); }
+  return ok;
+}
+function copy(text){
+  // 失败必须真的抛出去，不能像旧版那样吞掉异常还报「已复制」
+  if(navigator.clipboard && window.isSecureContext){
+    return navigator.clipboard.writeText(text).catch(()=>{
+      if(legacyCopy(text)) return;
+      throw new Error("复制失败，请手动选中文字复制");
+    });
+  }
+  if(legacyCopy(text)) return Promise.resolve();
+  return Promise.reject(new Error("复制失败，请手动选中文字复制"));
+}
+// 一键跳转专用：复制必须在点击的同步调用栈里做完，新标签一打开原页面就失焦，
+// 剪贴板 API 会被 Chrome 拒绝，所以这里用同步 execCommand，且要排在 window.open 之前
+function copySync(text){
+  if(legacyCopy(text)) return {ok:true,done:Promise.resolve(true)};
+  if(navigator.clipboard && window.isSecureContext){
+    const done=navigator.clipboard.writeText(text).then(()=>true).catch(()=>false);
+    return {ok:null,done};
+  }
+  return {ok:false,done:Promise.resolve(false)};
+}
+function saveSoon(){
+  clearTimeout(saveTimer); toast("编辑中…");
+  saveTimer = setTimeout(saveDraft, 700);
+}
+document.getElementById('newsEditor').onclick=async()=>{
+ if(!S.draft)return toast("请先新建一期")
+ const tab=window.open("about:blank","_blank")
+ const target='/news?id='+encodeURIComponent(S.draft.id)
+ if(await saveDraft()){if(tab) tab.location.replace(target);else location.href=target}
+ else if(tab)tab.close()
+}
+async function saveDraft(extra){
+  if(!S.draft) return;
+  Object.assign(S.draft, extra||{});
+  // 各步骤的进度和产物一起落盘：刷新/二次进来能接着调，不被弹回第一步
+  S.draft.ui_state={
+    step:S.step,
+    analysis:S.analysis||null,
+    aiTried:S.aiTried||{},
+    aiTitle:S.aiTitle||null, aiTts:S.aiTts||null, aiSub:S.aiSub||null
+  };
+  try{
+    const r = await post("/api/drafts/"+S.draft.id, S.draft);
+    // 后端在标题空着时按文案起了名：回填页面，别让用户以为没生效
+    if(r.title && S.draft.title_auto!==false && !(S.draft.title||"").trim()){
+      S.draft.title=r.title;
+      const input=$("#draftTitleInput"); if(input) input.value=r.title;
+      const h=$("#draftTitle"); if(h) h.textContent=r.title;
+    }
+    toast("已保存 " + r.updated_at);
+    loadList();return true;
+  }catch(e){ toast("保存失败："+e.message); }
+}
+// 草稿箱辨认名：贴文案后自动按里面的新模型/产品名起短名；手改过的名字不动。
+async function autoNameDraft(force){
+  if(!S.draft) return;
+  const text=S.draft.script||"";
+  if(!text.trim()) return;
+  if(!force && (S.draft.title_auto===false || (S.draft.title||"").trim())) return;
+  const did=S.draft.id;
+  try{
+    const r=await post("/api/draft/title/guess",{script:text});
+    if(!r.title || S.draft?.id!==did) return;
+    S.draft.title=r.title; S.draft.title_auto=true;
+    const input=$("#draftTitleInput"); if(input) input.value=r.title;
+    const h=$("#draftTitle"); if(h) h.textContent=r.title;
+    saveSoon(); loadList();
+    if(force) toast("已按文案起名："+r.title);
+  }catch(e){ if(force) toast("起名失败："+e.message); }
+}
+function bindDraftInputs(){
+  const el = $("#scriptEdit");
+  if(el){
+    el.addEventListener("input", e=>{ S.draft.script=e.target.value; S.analysis=null; S.draft.voice_confirmed_text=""; S.aiTitle=S.aiTts=S.aiSub=null; saveSoon(); updateMeta(); });
+    el.addEventListener("paste", ()=>{ setTimeout(()=>autoNameDraft(false), 0); });
+  }
+  const ttl = $("#draftTitleInput");
+  if(ttl) ttl.addEventListener("input", e=>{ S.draft.title=e.target.value; S.draft.title_auto=false; $("#draftTitle").textContent=e.target.value||"未命名一期"; saveSoon(); });
+  const autoBtn=$("#autoDraftTitle");
+  if(autoBtn) autoBtn.onclick=()=>autoNameDraft(true);
+  ["bigTitle","smallTitle","longTitle","shortTitle","topicsInput","ttsEdit"].forEach(id=>{
+    const x=document.getElementById(id);
+    if(x) x.addEventListener("input", e=>{
+      const key={bigTitle:"big_title",smallTitle:"small_title",longTitle:"long_title",shortTitle:"short_title",ttsEdit:"tts_text",topicsInput:"topics"}[id];
+      if(key==="topics") S.draft[key]=cleanTopics(e.target.value);
+      else if(key==="short_title") S.draft[key]=cleanShort(e.target.value);
+      else S.draft[key]=e.target.value;
+      if(S.analysis && key==="tts_text") S.analysis.tts_text=e.target.value;
+      if(key==="tts_text") S.draft.tts_user_edited=true;
+      if(key==="topics") S.draft.topics_edited=true;
+      if(key==="tts_text") syncVoiceButtons();
+      updatePublishPreview();
+      saveSoon();
+    });
+    // 短标题失焦时把非法字符去掉让用户看见；话题框不回填——
+    // cleanTopics 会在数据层去 #/超长项，再把清洗结果写回输入框会让用户觉得「话题消失了」。
+    if(x && id==="shortTitle") x.addEventListener("blur", e=>{
+      const v=cleanShort(e.target.value);
+      if(e.target.value!==v) e.target.value=v;
+    });
+  });
+  // 校对两栏：透明 textarea 垫在带高亮 div 上，滚动同步；一开始手改就把高亮层换成纯文本，
+  // 免得 changes 的位置对不上导致标错字。
+  (function(){
+    const pairs=[["scriptMirror","scriptView"],["ttsEdit","ttsView"]];
+    for(const [inId,viewId] of pairs){
+      const ta=document.getElementById(inId), vw=document.getElementById(viewId);
+      if(!ta||!vw) continue;
+      ta.addEventListener("scroll",()=>{ vw.scrollTop=ta.scrollTop; vw.scrollLeft=ta.scrollLeft; });
+    }
+    const te=document.getElementById("ttsEdit"), tv=document.getElementById("ttsView");
+    if(te&&tv) te.addEventListener("input",()=>{
+      if(tv.innerHTML!==esc(te.value)) tv.innerHTML=esc(te.value);
+    });
+  })();
+  const se=$("#subEdit");
+  if(se) se.addEventListener("input", e=>{
+    S.draft.subtitle_lines=e.target.value.split("\n");
+    updateSubStat(); saveSoon();
+  });
+}
+function updateSubStat(){
+  const box=document.getElementById("subStat"), el=document.getElementById("subEdit");
+  if(!box||!el) return;
+  const limit=+(document.getElementById("maxChars")?.value||S.cfg?.subtitle_max_chars||15);
+  const rows=el.value.split("\n");
+  const over=rows.filter(x=>x.trim() && x.length>limit).length;
+  const lens=rows.filter(x=>x.trim()).map(x=>x.length);
+  const longest=Math.max(0,...rows.map(x=>x.length));
+  const shortest=lens.length?Math.min(...lens):0;
+  box.className=over?"warn":"ok";
+  box.textContent=`共 ${rows.length} 行 · 超 ${limit} 字 ${over} 行 · 最长 ${longest} / 最短 ${shortest} 字 · 长度差 ${longest-shortest}`;
+}
+function updateMeta(){
+  const n=Array.from((S.draft?.script||"").replace(/\s/g,"")).length;
+  const seconds=Math.ceil(n/7);
+  const el=$("#scriptMeta");
+  if(el) el.textContent=n+" 字 · 约 "+(seconds>=60?Math.floor(seconds/60)+" 分 ":"")+seconds%60+" 秒";
+}
+
+async function loadList(){
+  try{ const r=await api("/api/drafts"); S.dlist=r.drafts; renderList(); }catch(e){ toast(e.message); }
+}
+function renderList(){
+  const trash=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>`;
+  $("#dlist").innerHTML = S.dlist.length ? S.dlist.map(d=>
+    `<div class="ditem ${S.draft&&d.id===S.draft.id?"on":""}">
+      <button class="ditem-main" data-open="${esc(d.id)}">
+        <b>${esc(d.title)}</b><span>${esc((d.updated_at||"").slice(5,16))}　<span class="pill ${isPublished(d.status)?"pub":""}" data-status="${esc(d.id)}" role="button" tabindex="0" title="点击标记已发布 / 撤回">${isPublished(d.status)?"已发布":"编辑中"}</span></span>
+      </button>
+      <button class="ditem-del" data-del="${esc(d.id)}" title="删除草稿（归档，不真删）" aria-label="删除草稿 ${esc(d.title)}">${trash}</button>
+    </div>`).join("") : `<div style="font-size:12px;color:var(--hint)">还没有草稿</div>`;
+  document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>loadDraft(b.dataset.open));
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); deleteDraft(b.dataset.del); });
+  document.querySelectorAll("[data-status]").forEach(b=>{
+    b.onclick=e=>{ e.stopPropagation(); e.preventDefault(); togglePublished(b.dataset.status); };
+    b.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.stopPropagation(); e.preventDefault(); togglePublished(b.dataset.status); } };
+  });
+}
+// ---- Obsidian 知识库（只读检索 + 受控回写）----
+function kbResultsHtml(){
+  const items=S.kb?.items||[];
+  if(!items.length) return S.kb?.stat
+    ? `<div class="kb-item"><span class="hint">${esc(S.kb.stat)}</span></div>` : "";
+  return items.map((x,i)=>`<div class="kb-item">
+    <div class="kb-name">${esc(x.name)}</div>
+    <div class="kb-path">${esc(x.path)} · ${esc(x.mtime||"")}</div>
+    ${x.snippet?`<div class="kb-snip">${esc(x.snippet)}</div>`:""}
+    <div class="kb-ops">
+      <button class="mini" data-kb-insert="${i}">插入文案</button>
+      <button class="mini ghost" data-kb-copy="${i}">复制片段</button>
+      <button class="mini ghost" data-kb-read="${esc(x.path)}">读全文</button>
+    </div></div>`).join("");
+}
+function kbPaint(){
+  const box=document.getElementById("kbResults");
+  if(box) box.innerHTML=kbResultsHtml();
+  const st=document.getElementById("kbStat");
+  if(st) st.textContent=S.kb?.stat||"";
+  const full=document.getElementById("kbFull");
+  if(full) full.innerHTML=S.kb?.full
+    ? `<div class="sec-label" style="margin:10px 0 5px">${esc(S.kb.full.name)} · ${S.kb.full.chars} 字</div>
+       <textarea id="kbFullText" readonly style="width:100%;height:190px;font-size:12.5px">${esc(S.kb.full.text)}</textarea>
+       <div class="row" style="margin-top:6px"><button class="mini" id="kbInsertFull">把全文插入文案</button>
+       <button class="mini" id="kbRevise" title="将文稿和选中文字发送给改稿模型">选段改稿</button><button class="mini ghost" id="kbCopyFull">复制全文</button></div>` : "";
+  document.querySelectorAll("[data-kb-insert]").forEach(b=>b.onclick=()=>{
+    const x=(S.kb.items||[])[+b.dataset.kbInsert]; if(x) kbInsert(x.snippet||"");
+  });
+  document.querySelectorAll("[data-kb-copy]").forEach(b=>b.onclick=()=>{
+    const x=(S.kb.items||[])[+b.dataset.kbCopy]; if(x) copy(x.snippet||"").then(()=>toast("片段已复制")).catch(e=>toast(e.message));
+  });
+  document.querySelectorAll("[data-kb-read]").forEach(b=>b.onclick=()=>kbRead(b.dataset.kbRead));
+  const inf=document.getElementById("kbInsertFull"); if(inf) inf.onclick=()=>kbInsert(S.kb.full?.text||"");
+  const cf=document.getElementById("kbCopyFull"); if(cf) cf.onclick=()=>copy(S.kb.full?.text||"").then(()=>toast("全文已复制")).catch(e=>toast(e.message));
+  const revise=$("#kbRevise");
+  if(revise) revise.onclick=async()=>{
+    const note=$("#kbFullText"), editor=$("#scriptEdit"), original=editor.value;
+    const excerpt=note.value.slice(note.selectionStart,note.selectionEnd);
+    if(!excerpt.trim()||!original.trim())return toast("请填好文稿并选中笔记中的参考段落");
+    if(!confirm("将当前文稿和选中的 "+excerpt.length+" 字发给配置的改稿模型？"))return;
+    revise.disabled=true;
+    try{
+      const r=await post("/api/kb/revise",{script:original,excerpt});
+      if(!revise.isConnected||!r.script)return;
+      $("#kbCandidate")?.remove();
+      revise.parentElement.insertAdjacentHTML("afterend",`<div id="kbCandidate"><textarea rows="8" style="width:100%">${esc(r.script)}</textarea><button>采用改稿</button></div>`);
+      $("#kbCandidate button").onclick=()=>{
+        if(editor.value!==original)return toast("原稿已变化，请重新改稿");
+        editor.value=$("#kbCandidate textarea").value;editor.dispatchEvent(new Event("input"));$("#kbCandidate").remove();
+      };
+    }catch(e){toast(e.message)}finally{revise.disabled=false}
+  };
+}
+function kbInsert(text){
+  const el=document.getElementById("scriptEdit");
+  if(!el||!text) return;
+  const sep=(el.value&&!el.value.endsWith("\n"))?"\n\n":"";
+  el.value+=sep+text.replace(/^…|…$/g,"").trim()+"\n";
+  el.dispatchEvent(new Event("input")); autoNameDraft(false);
+  toast("已插入到文案末尾，可直接改");
+}
+async function kbRead(path){
+  try{
+    const r=await api("/api/kb/file?path="+encodeURIComponent(path));
+    if(!r.ok) throw new Error(r.error||"读取失败");
+    S.kb.full=r; kbPaint(); toast("全文已载入");
+  }catch(e){ toast("读全文失败："+e.message); }
+}
+async function kbSearch(){
+  const el=document.getElementById("kbQ"); const q=(el?.value||"").trim();
+  if(!q){ toast("先填个关键词"); return; }
+  S.kb.q=q; S.kb.stat="搜索中…"; S.kb.full=null; kbPaint();
+  try{
+    const r=await api("/api/kb/search?q="+encodeURIComponent(q)+"&limit=20");
+    if(!r.ok) throw new Error(r.error||"检索失败");
+    S.kb.items=r.items||[];
+    S.kb.stat=`命中 ${r.total} 篇 · 显示前 ${S.kb.items.length} 条`;
+    kbPaint(); toast("搜到 "+r.total+" 篇");
+  }catch(e){ S.kb.stat=e.message; kbPaint(); toast(e.message); }
+}
+async function kbList(){
+  S.kb.stat="读取目录…"; kbPaint();
+  try{
+    const r=await api("/api/kb/list?limit=60");
+    if(!r.ok) throw new Error(r.error||"读取失败");
+    S.kb.items=(r.items||[]).map(x=>({...x,snippet:x.size+" 字节"}));
+    S.kb.stat=`知识库共 ${r.total} 篇笔记 · 显示最近 ${S.kb.items.length} 篇`;
+    kbPaint();
+  }catch(e){ S.kb.stat=e.message; kbPaint(); toast(e.message); }
+}
+async function kbArchive(){
+  const title=S.draft?.title||S.draft?.id||"未命名";
+  const text=S.draft?.script||"";
+  if(!text.trim()){ toast("文案是空的，没什么可归档"); return; }
+  try{
+    const r=await post("/api/kb/write",{title,text});
+    if(!r.ok) throw new Error(r.error||"写入失败");
+    toast("已归档到知识库："+r.path);
+  }catch(e){ toast(e.message); }
+}
+// 兼容旧的 done：草稿箱里统一显示「已发布」，只用一个绿色状态
+function isPublished(st){ return st==="published"||st==="done"; }
+async function togglePublished(id){
+  const item=S.dlist.find(x=>x.id===id); if(!item) return;
+  const next=isPublished(item.status)?"editing":"published";
+  try{
+    await post("/api/drafts/"+encodeURIComponent(id),{status:next});
+    if(S.draft && S.draft.id===id) S.draft.status=next;
+    await loadList();
+    toast(next==="published"?"已标记「已发布」":"已撤回为「编辑中」");
+  }catch(e){ toast("状态没改成功："+e.message); }
+}
+async function deleteDraft(id){
+  const item=S.dlist.find(x=>x.id===id);
+  const name=(item?.title||"（未命名）");
+  const current=S.draft?.id===id;
+  if(!window.confirm("把草稿「"+name+"」从草稿箱删掉？"+
+      (current?"\n这是当前正在编辑的一期，删掉后会自动切到下一期。":"")+
+      "\n文件不会真抹掉，会移到 data/drafts/_archived/ 归档，需要时还能找回来。")) return;
+  try{
+    await api("/api/drafts/"+encodeURIComponent(id),{method:"DELETE"});
+    await loadList();
+    if(current){
+      if(S.dlist.length) await loadDraft(S.dlist[0].id);
+      else { S.draft=await post("/api/drafts",{}); S.analysis=null; S.step=10; await loadList(); render(); }
+    }
+    toast("已删除草稿「"+name+"」（已归档）");
+  }catch(e){ toast("删除失败："+e.message); }
+}
+async function loadDraft(id){
+  try{
+    S.draft=await api("/api/drafts/"+id); S.returnPublish=false;
+    // 恢复上次离开时的进度和各步产物：step、分析结果、AI 候选都从草稿读，
+    // 没有 ui_state 的老草稿才回退到默认值（弹回第 1 步、analysis 为空）
+    const u=S.draft.ui_state||{};
+    S.step=Number.isInteger(u.step)?Math.max(0,Math.min(10,u.step)):10;
+    S.analysis=u.analysis||null;
+    S.aiTried=u.aiTried||{}; S.aiTitle=u.aiTitle||null; S.aiTts=u.aiTts||null; S.aiSub=u.aiSub||null;
+    S.voiceState={state:"idle"};
+    S.mgAlign=null; S.mgLast=null; S.mgSel=null; S.mgSentences=null; S.mgSentTried=null;
+    S.xvLast=null; S.xvLinks="";
+    $("#draftTitle").textContent=S.draft.title||"未命名一期";
+    render(); loadList();
+  }catch(e){ toast(e.message); }
+}
+const symbols={
+  plus:"M12 5v14M5 12h14",settings:"M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M18 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  film:"M3 10h18v8q0 3-3 3H6q-3 0-3-3zM3 10 2 6q0-1 2-1.4L19 2q1-.2 1.3 1l.7 3.5zM7 4l3 4.5m3-5.5 3 4.5",
+  folder:"M2.5 8V6a2 2 0 0 1 2-2h5l3 3h7q2 0 2 2v8q0 3-3 3h-13q-3 0-3-3zM3 10h12",
+  pen:"M14 5l5 5M4 20l1-5L16 4a3.5 3.5 0 0 1 5 5L10 20z",
+  proof:"M4 5h15M4 11h10M4 17h5m4 0 3 3 5-7",
+  audio:"M8 6a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0zM4 11a8 8 0 0 0 16 0M12 19v3",
+  sub:"M6 4h12q4 0 4 4v8q0 4-4 4H6q-4 0-4-4V8q0-4 4-4M6 12h2m3 0h7M6 16h7m3 0h2",
+  type:"M3 7V4h14v3M10 4v16m-3 0h6M15 12h7m-3.5 0v8",
+  picture:"M7 3h10q4 0 4 4v10q0 4-4 4H7q-4 0-4-4V7q0-4 4-4M4 17l4-4q2-2 4 0l6.5 7M17 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0",
+  send:"M3 10 20 3q1.5-.5 1 1L14 21q-.5 1-1 0l-3-7-7-3q-1-.5 0-1M10 14 20 4",
+  upload:"M4 15v5h16v-5M12 15V3M7 8l5-5 5 5",
+  link:"M9 15l6-6m-5 0 3-3a4 4 0 016 6l-3 3m-2 0-3 3a4 4 0 01-6-6l3-3",
+  external:"M13 4h7v7M20 4L10 14M9 5H4v15h15v-5",
+  help:"M22 12a10 10 0 11-20 0 10 10 0 0120 0M9 9a3 3 0 116 0c0 3-3 2-3 5m0 3v.1",
+  magic:"M3 20l12-12 2 2L5 22zM6 3v6M3 6h6m9 9v6m-3-3h6M18 2v4m-2-2h4",
+  copy:"M8 8h12v13H8zM15 5V3H3v12h2"
+};
+function icon(key){
+  return `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="${symbols[key]}"/></svg>`;
+}
+for(const [id,key] of [["newDraft","plus"],["openCfg","settings"],["newsEditor","film"]]){
+  document.getElementById(id).insertAdjacentHTML("afterbegin",icon(key));
+}
+function renderSteps(){
+  const tabs=[[10,"folder","素材"],[0,"pen","文稿"],[1,"audio","配音"],[2,"sub","字幕"],[4,"type","标题"],[8,"picture","封面"],[9,"send","发布"]];
+  $("#steps").innerHTML=tabs.map(([i,key,name])=>{
+    const active=i===S.step||(i===10&&S.step===5);
+    return `<button class="step ${active?"on":""}" aria-current="${active?"step":"false"}" title="${STEPS[i]}" data-i="${i}">${icon(key)}${name}</button>`;
+  }).join("");
+  document.querySelectorAll(".step[data-i]").forEach(x=>x.onclick=async()=>{ const next=+x.dataset.i; if([1,2].includes(next)&&S.draft.script?.trim()&&!S.analysis){try{await analyze()}catch(e){return toast(e.message)}} S.step=next; try{await saveDraft()}catch(e){} render(); });
+}
+// 视频号硬规则：单个话题连成一串（去空格/点号/全部标点，模型 4.5 → 45）；短标题只能有字且 ≤10
+function cleanTopic(s){ return String(s||"").replace(/[^\u4e00-\u9fa5A-Za-z0-9_]/g,"").replace(/^_+/,""); }
+function cleanTopics(v){
+  const out=[]; String(v||"").split(/[\s,，#、;；\/]+/).forEach(x=>{
+    const t=cleanTopic(x);
+    if(t && t.length<=8 && !out.includes(t) && out.length<8) out.push(t);
+  }); return out;
+}
+// 短标题计字口径：连续英文/数字串算 1 字，中文每字 1 字（跟后端 core.title_units 一致）
+function shortUnits(s){ return (String(s||"").match(/[A-Za-z0-9]+|[\s\S]/g)||[]).length; }
+function cleanShort(s){
+  const src=String(s||"").replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g,"");
+  return (src.match(/[A-Za-z0-9]+|[\s\S]/g)||[]).slice(0,10).join("");
+}
+function publishTopics(){
+  if(S.draft?.topics_edited)return S.draft.topics||[];
+  const t=S.draft?.topics?.length?S.draft.topics:withBrands(S.analysis?.publish?.topics||S.cfg?.topics_base||[]);
+  const out=(Array.isArray(t)?t:[]).map(cleanTopic).filter(x=>x&&x.length<=8).slice(0,8);
+  if(out.length) return out;
+  // 草稿里若是一条 30 多字的粘连长串，别把怪物标签拼进正文，退回通用大词
+  return cleanTopics((S.cfg?.topics_base||["AI","人工智能","黑科技"]).join(" "));
+}
+function voiceSrc(p){ return "/api/voice/file?path="+encodeURIComponent(p||""); }
+function voiceDownloadUrl(p){ return voiceSrc(p)+"&download=1"; }
+// 手动上传已合成配音：读成 data URL 交给后端落盘，成功后写回本期草稿
+function bindVoiceUpload(btnId, fileId, stateId){
+  const btn=document.getElementById(btnId), inp=document.getElementById(fileId);
+  if(!btn||!inp) return;
+  btn.onclick=()=>inp.click();
+  inp.onchange=()=>{
+    const f=inp.files&&inp.files[0]; if(!f) return;
+    const box=stateId?document.getElementById(stateId):null;
+    if(box) box.innerHTML=`<span class="hint">正在上传 ${esc(f.name)}…</span>`;
+    const rd=new FileReader();
+    rd.onload=async()=>{
+      try{
+        const r=await post("/api/voice/upload",{id:S.draft.id,filename:f.name,data:String(rd.result||"")});
+        if(!r.ok) throw new Error(r.error||"上传失败");
+        S.draft.voice_path=r.voice_path; S.draft.voice_dur=r.voice_dur||0;
+        S.draft.voice_uploaded=true;
+        await saveDraft();
+        toast("配音已上传："+r.name+(r.voice_dur?"（"+r.voice_dur+"s）":""));
+        render();
+      }catch(e){
+        if(box) box.innerHTML=`<span class="err">上传失败：${esc(e.message)}</span>`;
+        else toast("上传失败："+e.message);
+      }
+    };
+    rd.onerror=()=>{ if(box) box.innerHTML=`<span class="err">读取文件失败</span>`; };
+    rd.readAsDataURL(f);
+    inp.value="";
+  };
+}
+function voiceNameTag(p){ return `<span class="mono" data-voice-name="${esc(p||"")}">读取文件名…</span>`; }
+function bindVoiceNames(root){
+  (root||document).querySelectorAll("[data-voice-name]").forEach(el=>{
+    const p=el.getAttribute("data-voice-name")||"";
+    if(!p||el.dataset.loaded) return;
+    el.dataset.loaded="1";
+    api("/api/voice/name?path="+encodeURIComponent(p))
+      .then(r=>{ el.textContent=r.name||"（未取到文件名）"; })
+      .catch(()=>{ el.textContent="（文件名读取失败）"; });
+  });
+}
+function bindCopyButtons(root){
+  (root||document).querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{
+    try{ await copy(b.dataset.copy||""); toast("路径已复制，粘到资源管理器地址栏就能进"); }
+    catch(e){ toast(e.message); }
+  });
+}
+function voiceBlock(mp,dir,segs,profile){
+  if(!mp) return "";
+  return `<div class="ok">配音已生成${profile?"（"+esc(profile)+"）":""}${String(segs)==="1"?" · 一次成稿":segs?" · "+esc(String(segs))+" 段":""}<br>
+    配音目录：<span class="mono">${esc(dir||"（未单独记录，合并音频就在该期配音目录里）")}</span>
+      <button class="ghost" data-copy="${esc(dir||"")}" style="padding:2px 8px;margin-left:6px">复制目录</button><br>
+    合并音频：<span class="mono">${esc(mp)}</span>
+      <button class="ghost" data-copy="${esc(mp||"")}" style="padding:2px 8px;margin-left:6px">复制路径</button>
+      <a class="ghost" href="${voiceDownloadUrl(mp)}" download style="margin-left:6px">下载音频</a><br>
+    下载文件名：${voiceNameTag(mp)}</div>
+    <audio controls preload="none" src="${voiceSrc(mp)}" style="width:100%;margin-top:8px"></audio>
+    <div class="hint" style="margin-top:6px">下载名＝生成日期＋字幕前两句；念错就点「生成配音」重跑一次，以最新路径为准。</div>`;
+}
+function updatePublishPreview(){
+  const lt=String(S.draft?.long_title||"").trim();
+  const tags=publishTopics().map(t=>" #"+t).join("");
+  const line=(lt+tags).trim();
+  const short=shortText();
+  const set=(id,fn)=>{ const el=document.getElementById(id); if(el) fn(el); };
+  set("longLen",el=>el.textContent=lt.length+" 字");
+  set("shortLen",el=>el.textContent=shortUnits(short)+" / 10 字");
+  set("bodyPreview",el=>{
+    if(!line){ el.textContent="未填正文"; el.classList.add("empty"); }
+    else { el.textContent=line; el.classList.remove("empty"); }
+  });
+  set("shortPreview",el=>{
+    if(!short){ el.textContent="未填短标题"; el.classList.add("empty"); }
+    else { el.textContent=short; el.classList.remove("empty"); }
+  });
+  set("shotBig",el=>el.textContent=S.draft?.big_title||"大字标题");
+  set("shotSmall",el=>el.textContent=S.draft?.small_title||"小字补充");
+}
+function head(t,sub){
+  const m=/^(\d{2})\s+(.*)$/.exec(t);
+  const chip=m?`<span class="step-chip">${m[1]}</span>`:"";
+  const title=m?m[2]:t;
+  return `<div class="card-head">${chip}<h2>${title}</h2>${sub?`<button class="ghost help-toggle" type="button">说明</button>`:""}</div>${sub?`<div class="help-body">${sub}</div>`:""}`;
+}
+function nextBtn(label, fn, id){
+  return `<div class="row end" style="margin-top:14px"><button class="primary" id="${id}">${label} →</button></div>`;
+}
+function sourceReminder(clips, seconds=0){
+  let cursor=0;
+  const sources=new Set();
+  for(const c of clips||[]){
+    if(!c?.path) continue;
+    const start=Number(c.start_sec??cursor);
+    if(seconds>0 && start>=seconds) continue;
+    if(c.start_sec==null) cursor=start+Number(c.dur_sec||c.seconds||0);
+    const url=(c.url||"").trim();
+    const post=url.match(/^https?:\/\/(?:[\w-]+\.)*(?:x|twitter)\.com\/.*?status\/(\d+)/i);
+    sources.add(post?"x:"+post[1]:url.split("#")[0]||c.path.toLowerCase());
+  }
+  return sources.size===1?"仅识别到一个视频来源。建议补充自己的录屏、实测或独立案例，核对素材授权和原创声明。":"";
+}
+
+function xvPanelHtml(){
+  const clips=S.draft?.xvideo_clips||[];
+  const dur=(c)=>Number(c.seconds||0).toFixed(1)+"s";
+  const size=(c)=>{ const n=Number(c.size||0); return n>=1048576?(n/1048576).toFixed(1)+"MB":(n/1024).toFixed(0)+"KB"; };
+  return `
+  <div class="card-head">
+    <h2>素材收集</h2>
+    <button class="ghost help-toggle" type="button">说明</button>
+  </div>
+  <div class="help-body">粘贴草稿后可提取其中的 X 帖子和视频直链，也可以展开链接列表直接填写。导入的视频会自动加入本期剪辑。</div>
+  
+  <div class="source-box">
+    <textarea id="sourceDraft" rows="8" aria-label="第一版草稿" placeholder="粘贴草稿或素材清单…">${esc(S.draft?.source_draft||"")}</textarea>
+    <div class="source-tools">
+      <button id="extractLinks" type="button">${icon("link")}提取链接</button>
+      <span class="hint" id="sourceCount">${(S.draft.source_draft||"").length} 字</span>
+    </div>
+  </div>
+  <div class="asset-actions">
+    <button id="xvUpload">${icon("upload")}导入视频</button>
+    <input id="xvUploadFiles" type="file" accept=".mp4,.mov,.webm,.mkv,.m4v" multiple hidden>
+    <button class="ghost" id="xvOpenDir">打开素材文件夹</button>
+    <button class="ghost" id="xvOpenGui">打开桌面下载器</button>
+    <details id="assetTips"><summary>搜集提示词</summary>
+      <textarea readonly rows="4" onclick="this.select()">请按口播段落寻找不同来源、不同画面的素材，尽量提供官方演示、独立实测、不同应用案例，标明原始链接、对应段落和可核实的授权信息。同一原片的转载合并，只有一个来源时明确提醒，并建议我能自己录制的补充画面。</textarea>
+    </details>
+  </div>
+  <details id="linkPanel" ${xvLinksText()||S.xvBusy?"open":""}>
+    <summary>视频链接 <span id="linkCount">${(S.draft.xvideo_links||[]).length}</span></summary>
+    <textarea id="xvLinks" rows="3" class="mono" aria-label="待下载视频链接" placeholder="每行一个 X 帖子或视频直链">${esc(xvLinksText())}</textarea>
+    <button id="xvDownload" ${S.xvBusy?"disabled":""}>${S.xvBusy?"下载中…":"下载视频"}</button>
+  </details>
+  <div id="xvResult" class="note" style="margin-top:10px">${S.xvLast?xvResultHtml(S.xvLast):""}</div>
+  ${clips.length?`<div class="sec-label" style="margin-top:12px">已导入 · ${clips.length}</div>
+    <div class="scroll" style="margin-top:6px">${clips.map((c,i)=>xvClipRow(c,i)).join("")}</div>`:""}
+  `;
+}
+// 链接存草稿，不再靠易失的内存状态——刷新/重渲染都不丢
+function xvLinksText(){
+  const a=S.draft?.xvideo_links; return Array.isArray(a)?a.join("\n"):(S.xvLinks||"");
+}
+function xvResultHtml(r){
+  const items=r.items||[];
+  if(!items.length){
+    return `<div class="${r.ok?"ok":"err"}" style="padding:10px">${esc(r.error||(r.ok?"已下载":"下载失败"))}</div>`;
+  }
+  const okN=items.filter(x=>x.ok).length;
+  const head=`<div style="padding:4px 0 8px" class="${r.ok?"ok":"hint"}">本次 ${items.length} 条链接：成功 ${okN} 条，失败 ${items.length-okN} 条。点每条的原链接可回去看是哪个。</div>`;
+  return head+`<div class="scroll">`+items.map((it,i)=>{
+    const href=esc(it.url||""), safeHref=/^https?:\/\//i.test(it.url||"")?href:"#";
+    const badge=it.ok?`<span style="color:var(--teal)">成功 · ${it.clips.length} 个文件</span>`
+                     :`<span style="color:var(--err,#c0392b)">失败</span>`;
+    return `<div class="line-item" style="align-items:flex-start;gap:8px;padding:7px 0">
+      <span class="mono" style="color:var(--hint);flex:none">#${i+1}</span>
+      <div style="flex:1;min-width:0">
+        <a href="${safeHref}" target="_blank" rel="noopener" class="mono" style="word-break:break-all;display:block;max-width:100%" title="点开看原链接">${href}</a>
+        <div class="hint" style="margin-top:2px">${badge}${it.error?" · "+esc(it.error):""}</div>
+        ${(it.clips||[]).map(c=>`<div style="margin-top:3px"><a href="${xvVideoUrl(c.path)}" target="_blank" class="ghost" style="padding:1px 7px">预览</a> <span class="hint">${esc(c.name)} · ${Number(c.seconds||0).toFixed(1)}s</span></div>`).join("")}
+      </div>
+    </div>`;
+  }).join("")+`</div>`;
+}
+function xvVideoUrl(p){ return "/api/xvideo/file?path="+encodeURIComponent(p||""); }
+function xvClipRow(c,i){
+  const dur=c=>Number(c.seconds||0).toFixed(1)+"s";
+  const size=c=>Number(c.size||0)>=1048576?(Number(c.size)/1048576).toFixed(1)+"MB":(Number(c.size||0)/1024).toFixed(0)+"KB";
+  const url=xvVideoUrl(c.path), dl=url+"&download=1";
+  return `<div class="line-item" style="align-items:center">
+    <span class="mono" style="color:var(--hint)">#${i+1}</span>
+    <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(c.path||"")}">${esc(c.name||"视频")}</span>
+    <span class="hint" style="white-space:nowrap">${dur(c)} · ${size(c)}</span>
+    <a class="ghost" href="${url}" target="_blank" style="padding:2px 8px">预览</a>
+    <a class="ghost" href="${dl}" download style="padding:2px 8px">下载</a>
+    <button class="ghost" data-xv-del="${i}" style="padding:2px 8px">移除</button>
+  </div>`;
+}
+function mgPanelHtml(sents, hasVoice){
+  const clips=S.draft?.mg_clips||[];
+  const sel=S.mgSel; // Set of sentence indexes or null=整篇
+  return `
+  <div class="card-head">
+    <span class="step-chip">07</span><h2>素材制作 · MG 动画</h2>
+    <button class="ghost help-toggle" type="button">说明</button>
+  </div>
+  <div class="help-body">从本期<b>文案原文</b>里挑几句，自动做成 16:9 浅底科普动画，补视频里缺的画面。一句都不勾就按整篇做一份。使用原文生成分镜。计时仍用本机 whisper 按配音对齐（原文字句已按比例映射到字幕行），AI 按内容自动选镜头（流程/对比/大数字/拆解/网络），代码渲染成动画。动画只做重点讲解、不烧字幕（字幕走模板字幕轨）。生成的动画会随「生成剪映草稿」一起叠进视频轨，也能在这里预览、下载。</div>
+  ${!hasVoice?`<div class="warn" style="margin:10px 0">还没合成配音，MG 动画需要先有配音才能定时长。先回第 4 步合成配音。</div>`:""}
+  ${S.mgSentences&&S.mgSentences.error?`<div class="err" style="margin:10px 0">读取文案失败：${esc(S.mgSentences.error)}</div>`:""}
+  ${!sents.length?`<div class="warn" style="margin:10px 0">${S.mgSentences&&S.mgSentences.error?"":"正在读取本期文案原文…若一直没出现，点下面的「重新读取文案」。"}</div>`:`
+    <div class="row" style="margin:10px 0 6px;justify-content:space-between">
+      <span class="sec-label">勾选要配动画的句子（文案原文，未脱敏）：</span>
+      <span class="hint" id="mgSelInfo">${sel?`已选 ${sel.size} 句`:"未勾选 = 整篇做一份"}</span>
+    </div>
+    <div class="scroll mg-lines" style="max-height:230px;border:1px solid var(--line);border-radius:8px;padding:6px 10px">
+      ${sents.map((s,i)=>`<label class="mg-line"><input type="checkbox" data-mg-line="${i}" ${sel&&sel.has(i)?"checked":""}><span class="mono" style="color:var(--hint);width:26px;flex:none">${String(i+1).padStart(2,"0")}</span><span>${esc(s.text)}</span></label>`).join("")}
+    </div>
+    <div class="row" style="margin-top:10px;gap:10px">
+      <button id="mgGen" ${hasVoice?"":"disabled"}>${S.mgBusy?"生成中…":"生成 MG 动画"}</button>
+      <button class="ghost" id="mgWhole" ${hasVoice?"":"disabled"}>清空勾选（按整篇做）</button>
+      <button class="ghost" id="mgReload" ${hasVoice?"":"disabled"}>重新读取文案</button>
+      <span class="hint">${S.mgBusy?"正在对齐配音→AI 分镜→逐帧渲染，约半分钟，按钮会自己恢复":"时长按配音对齐自动定，相邻勾选句合成一段；不连续的分开生成。后期你还能手剪"}</span>
+    </div>
+  `}
+  <div id="mgResult" class="note" style="margin-top:10px">${S.mgLast?mgResultHtml(S.mgLast):""}</div>
+  ${clips.length?`<div class="sec-label" style="margin-top:12px">本期已生成 ${clips.length} 段（生成草稿时会一起叠进视频轨）：</div>
+    <div class="scroll" style="margin-top:6px">${clips.map((c,i)=>mgClipRow(c,i)).join("")}</div>`:""}
+  `;
+}
+function mgResultHtml(r){
+  const url="/api/mg/file?path="+encodeURIComponent(r.out);
+  const dl=url+"&download=1";
+  const kinds=(r.scenes||[]).map(s=>s.type).join(" → ");
+  return `<div class="ok" style="padding:10px">
+    <div>动画已生成：<b>${r.seconds}s</b> · 落在成片 <b>${Number(r.start_sec||0).toFixed(1)}s</b> · 镜头 ${kinds}</div>
+    <video controls preload="metadata" src="${url}" style="width:100%;max-width:640px;margin-top:10px;border-radius:8px"></video>
+    <div class="row" style="margin-top:8px;gap:10px">
+      <a class="ghost" href="${dl}" download>下载 MP4</a>
+      <span class="hint">已自动加入本期，点下面的「生成剪映草稿」就会叠进视频轨；不满意改勾选后重新生成，新的会自动替换这一段。</span>
+    </div></div>`;
+}
+function mgClipRow(c,i){
+  const url="/api/mg/file?path="+encodeURIComponent(c.path);
+  const dl=url+"&download=1";
+  const sec=Number(c.start_sec||0).toFixed(1);
+  return `<div class="line-item" style="align-items:center">
+    <span class="mono" style="color:var(--hint)">#${i+1}</span>
+    <span style="flex:1">落点 ${sec}s · ${Number(c.seconds||0).toFixed(1)}s · ${esc((c.label||"").slice(0,18)||"MG 动画")}</span>
+    <a class="ghost" href="${url}" target="_blank" style="padding:2px 8px">预览</a>
+    <a class="ghost" href="${dl}" download style="padding:2px 8px">下载</a>
+    <button class="ghost" data-mg-del="${i}" style="padding:2px 8px">移除</button>
+  </div>`;
+}
+function render(){
+  if(S.step===3) S.step=1;
+  // 重绘会整块替换 #view：若用户正在话题/标题框里打字，旧输入框被销毁、焦点丢失，
+  // 表现就是「输入的东西消失、后面输入粘贴都不出现」。这里记住焦点和光标位置，
+  // 重绘后放回同一个字段，读写不中断。
+  const __ae=document.activeElement;
+  const __fid=(__ae&&__ae.id&&["topicsInput","shortTitle","longTitle","bigTitle","smallTitle","ttsEdit"].indexOf(__ae.id)>=0)?__ae.id:"";
+  let __sel=null;
+  if(__fid && __ae.selectionStart!=null){ try{ __sel=[__ae.selectionStart,__ae.selectionEnd]; }catch(e){} }
+  renderSteps(); bindCfg();
+  const d=S.draft, v=$("#view");
+  if(!d){ v.innerHTML=`<div class="card">正在加载…</div>`; return; }
+  // 进入 MG 步骤时惰性拉一次未脱敏的文案原文字句（换了草稿/改了文案都会重拉）
+  if(S.step===6 && d.id && S.mgSentTried!==d.id){
+    S.mgSentTried=d.id; S.mgSentences=null;
+    api("/api/mg/sentences?id="+encodeURIComponent(d.id)).then(r=>{
+      S.mgSentences=r; if(S.step===6) render();
+    }).catch(e=>{ S.mgSentences={error:e.message}; if(S.step===6) render(); });
+  }
+  switch(S.step){
+    case 10: v.innerHTML=`<div class="card">${xvPanelHtml()}${nextBtn("进入文稿","","toScript")}</div>`; break;
+    case 0: v.innerHTML=`
+      <div class="card">
+        ${head("文稿")}
+        <div class="row" style="margin-bottom:12px">
+          <input id="draftTitleInput" class="grow" value="${esc(d.title)}" placeholder="这一期叫什么（贴文案后自动起，也能自己改）">
+          <button class="ghost" id="autoDraftTitle" type="button" title="按文案里的新模型/产品名重新起名">按文案起名</button>
+        </div>
+        <textarea id="scriptEdit" class="big-editor" placeholder="在这里贴口播文案…">${esc(d.script)}</textarea>
+        <div class="meta"><span id="scriptMeta"></span></div>
+
+        <details class="kb" id="kbBox" ${S.kb?.open?"open":""}>
+          <summary>Obsidian 知识库</summary>
+          <div class="kb-body"><div class="row" style="margin-bottom:10px"><button id="vaultSetup">归档设置</button><span style="overflow-wrap:anywhere">${esc(S.cfg.obsidian_vault?S.cfg.obsidian_vault+"/"+(S.cfg.obsidian_write_dir||"工作台归档"):"尚未选择知识库")}</span></div>
+            <div class="row">
+              <input id="kbQ" class="grow" placeholder="搜关键词：爆款标题 开篇 选题…" value="${esc(S.kb?.q||"")}">
+              <button id="kbGo">搜索</button>
+              <button class="ghost" id="kbList">列目录</button>
+              <span class="hint" id="kbStat"></span>
+            </div>
+            <div id="kbResults" class="scroll" style="margin-top:10px">${kbResultsHtml()}</div>
+            <div id="kbFull"></div>
+            <div class="row" style="margin-top:10px"><button class="ghost" id="kbArchive" ${S.cfg.obsidian_write_enabled&&S.cfg.obsidian_vault?"":"disabled"}>归档为 Markdown</button></div>
+          </div>
+        </details>
+        ${nextBtn("确认文案，进入下一步","","toStep1")}
+      </div>`; break;
+    case 1: v.innerHTML=`
+      <div class="card">
+        ${head("配音稿校对")}
+        ${!S.analysis?`<div class="warn">还没做分析，先回到第 1 步确认文案。</div>`:`
+          <div id="aiTtsState" style="margin-bottom:12px">${aiTtsBox()}</div>
+          ${(()=>{ const cs=ttsChanges(); const n=cs.length;
+            return `<div class="row" style="margin-bottom:12px">
+              <span class="sec-label">读音改动 ${n} 处</span>
+              <button id="restoreTts">一键还原为原文</button>
+            </div>`;
+          })()}
+          <div class="grid2">
+            <div><div class="sec-label" style="margin-bottom:6px">原文（只读）</div>
+              <div class="hl-wrap">
+                <div class="hl-view" id="scriptView">${markedText(d.script||"", ttsChanges(), "script")}</div>
+                <textarea id="scriptMirror" readonly class="hl-input" tabindex="-1" aria-hidden="true" style="color:transparent">${esc(d.script||"")}</textarea>
+              </div></div>
+            <div><div class="sec-label" style="margin-bottom:6px">配音稿 <button type="button" class="copy-ico ghost" id="copyTtsText" title="复制配音稿" aria-label="复制配音稿">${COPY_ICON}</button></div>
+              <div class="hl-wrap">
+                <div class="hl-view" id="ttsView">${markedText(S.analysis.tts_text, ttsChanges(), "tts")}</div>
+                <textarea id="ttsEdit" class="hl-input">${esc(S.analysis.tts_text)}</textarea>
+              </div></div>
+          </div>
+          <div style="margin-top:10px">${S.analysis.norm.warnings.map(w=>`<div class="warn" style="margin-bottom:6px">${esc(w)}</div>`).join("")}</div>
+          <div class="row" style="margin-top:10px"><button id="aiProofread" ${S.aiBusyTts?"disabled":""}>${S.aiBusyTts?"AI 校对中…":"让 AI 重新校对一遍读音"}</button>
+            <button class="primary" id="confirmVoice">确认配音稿</button></div>
+        `}
+        <section class="panel" style="margin-top:18px">
+          <div class="row"><b>配音</b><button id="voiceSetup" title="设置 Voicebox 地址与音色">${esc(S.cfg.voice_profile_name||"连接 Voicebox")} · 设置</button></div>
+          <details id="confirmedVoice" style="margin-top:10px"><summary>已确认的配音稿</summary><div style="white-space:pre-wrap"></div></details>
+          <div class="row" style="margin-top:14px;gap:10px;flex-wrap:wrap">
+            <button class="primary" id="startVoice" ${S.voiceState?.state==="running"?"disabled":""}>${S.draft.voice_path?"重新生成配音":"生成配音"}</button>
+            <button class="ghost" id="cancelVoice" ${S.voiceState?.state==="running"?"":"disabled"}>取消合成</button>
+            <button class="ghost" id="upVoiceBtn">上传已合成的配音</button>
+            <input type="file" id="upVoiceFile" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" style="display:none">
+          </div>
+          <div id="voiceUploadState" style="margin-top:8px"></div>
+          <div id="voiceResult" style="margin-top:10px"></div>
+        </section>
+        ${nextBtn("进入字幕","","toSubs")}
+      </div>`; break;
+
+    case 2: v.innerHTML=`
+      <div class="card">
+        ${head("字幕处理")}
+        ${S.subtitleReset?`<div class="hint" style="margin-bottom:8px">断行规则已更新，本期旧字幕已按新规则重排（原稿已备份）；之后手改的行会一直保留。</div>`:""}
+        ${!S.analysis?`<div class="warn">先回第 1 步确认文案。</div>`:`
+          <div class="row" style="margin-bottom:12px"><label style="font-size:12.5px;color:var(--muted)">每行最多
+            <input id="maxChars" type="number" min="8" max="30" value="${S.analysis.subtitle.max_chars}" style="width:70px;margin:0 8px">字</label>
+            <button class="primary" id="aiSub" ${S.aiBusySub?"disabled":""}>${S.aiBusySub?"AI 断行中…":"用 AI 按语义重新断行"}</button>
+            <button id="ruleSub">按规则重排</button>
+            <button id="copySubs">一键复制全部字幕</button></div>
+          <div id="aiSubState" style="margin-bottom:10px">${aiSubBox()}</div>
+          ${aiSubCompare()}
+          <div class="grid2" style="margin-bottom:10px">
+            <div class="${S.analysis.subtitle.banned_hits.length?"warn":"ok"}">违禁词命中 ${S.analysis.subtitle.banned_hits.length} 处${S.analysis.subtitle.banned_hits.length?"："+S.analysis.subtitle.banned_hits.slice(0,12).map(h=>esc(h.word)+"→"+esc(h.code)+(h.count>1?"×"+h.count:"")).join("、"):"，无需处理"}</div>
+            <div id="subStat" class="ok">统计中</div>
+          </div>
+          <textarea id="subEdit" class="big-editor" style="height:420px" placeholder="每行一条字幕…">${esc(subText())}</textarea>
+        `}
+        <section class="panel" style="margin-top:12px">
+          <div class="row"><b class="grow">字幕替换规则</b><button id="addRule">＋ 添加</button><button id="saveRules">保存规则</button></div>
+          <div id="ruleRows" style="max-height:210px;overflow:auto;margin-top:10px"></div>
+        </section>
+
+        ${nextBtn("进入标题","","toStep3")}
+      </div>`; break;
+
+    case 4: v.innerHTML=`
+      <div class="card">
+        ${head("标题")}
+        <div class="row" style="margin-bottom:12px">
+          <button class="primary" id="aiTitleGo" ${S.aiBusyTitle?"disabled":""}>${S.aiBusyTitle?"AI 起标题中…":"让 AI 出一套标题"}</button>
+          <button id="yanggeGo">外援 AI 出完整标题</button>
+          <button class="ghost" id="yanggeCopy">复制完整提示词</button><button data-model-settings>API 设置</button>${S.returnPublish?`<button id="backPublish">返回发布</button>`:""}
+
+        </div>
+        <div id="aiTitleState" style="margin-bottom:12px">${aiTitleBox()}</div>
+        <div class="panel" style="margin-bottom:14px">
+          <div class="panel-h"><b>粘贴外部 AI 的标题结果</b></div>
+          <textarea id="titleImportText" rows="4" placeholder="把 AI 返回的完整 JSON 粘贴到这里"></textarea>
+          <div class="row" style="margin-top:8px"><button id="titleImport">一键识别并填写</button><span class="hint">识别后会覆盖下方五项内容，请确认后使用</span></div>
+          <div id="titleImportError" class="err" style="display:none;margin-top:8px"></div>
+        </div>
+        <div class="two-col">
+          <section class="panel">
+            <div class="panel-h"><span class="idx">① </span><b>两行文字</b>${generateButton("screen","画面两行")}</div>
+            <div class="field"><span class="f-lab">第一行 · 大字</span>
+              <input id="bigTitle" value="${esc(d.big_title||"")}" placeholder="短促、能压在画面上">
+              <span class="hint">≤14 字</span></div>
+            <div class="field"><span class="f-lab">第二行 · 小字</span>
+              <input id="smallTitle" value="${esc(d.small_title||"")}" placeholder="补充信息，可留空">
+              <span class="hint">≤20 字，可留空</span></div>
+          </section>
+          <section class="panel">
+            <div class="panel-h"><span class="idx">② </span><b>画面预览</b><span class="desc">MP4 画面</span></div>
+            <div class="shot"><span class="big" id="shotBig">${esc(d.big_title||"大字标题")}</span><span class="small" id="shotSmall">${esc(d.small_title||"小字补充")}</span></div>
+            
+          </section>
+        </div>
+        <section class="panel" style="margin-top:14px">
+          <div class="panel-h"><span class="idx">③</span><b>发布信息</b><span class="desc">自动带入最后的发布包</span></div>
+          <div class="field"><span class="f-lab">长标题${generateButton("long","长标题")}</span><textarea id="longTitle" rows="3" placeholder="发布正文">${esc(d.long_title||"")}</textarea></div>
+          <div class="field"><span class="f-lab">话题${generateButton("topics","话题")}</span><input id="topicsInput" value="${esc(publishTopics().join(" "))}" placeholder="话题之间用空格分开"></div>
+          <div class="field"><span class="f-lab">短标题${generateButton("short","短标题")}</span><input id="shortTitle" value="${esc(cleanShort(d.short_title||""))}" placeholder="10 字以内"></div>
+        </section>
+        <details style="margin-top:12px"><summary>AI生成提示词</summary><div class="mono" id="yanggePreview" style="padding:10px;background:#fafaf8;border-radius:8px;margin-top:6px;white-space:pre-wrap"></div></details>
+        <div class="row end" style="margin-top:18px"><button class="primary" id="openMp4">进入 MP4 制作</button></div>
+      </div>`; break;
+    case 5: {
+      // X 视频素材——独立一步，标题之后、MG 之前（和 MG 并列，都是可选素材）
+      v.innerHTML=`<div class="card">${xvPanelHtml()}</div>`; break;
+    }
+    case 6: {
+      // MG 动画素材制作——独立一块，在剪映草稿之前
+      const sents5 = (S.mgSentences && S.mgSentences.sentences) || [];
+      const hasVoice5 = !!(S.draft?.voice_path);
+      v.innerHTML=`
+      <div class="card">
+        ${mgPanelHtml(sents5, hasVoice5)}
+        ${nextBtn("进入剪映草稿","","toStep7")}
+      </div>`; break;
+    }
+    case 7: {
+      const subs5 = (S.draft?.subtitle_lines && S.draft.subtitle_lines.length) ? S.draft.subtitle_lines : (S.analysis?.subtitle?.lines || []);
+      const hasVoice5 = !!(S.draft?.voice_path);
+      const hasSubs5 = subs5.length > 0;
+      const xvClips = S.draft?.xvideo_clips || [];
+      const mgClips = S.draft?.mg_clips || [];
+      const baseName = (p)=>String(p||"").split(/[\\/]/).pop();
+      v.innerHTML=`
+      <div class="card">
+        ${head("08 剪映草稿","一次性把本期确认好的字幕、配音、画面内大小标题推进一份新剪映草稿；复制模板、解密、注入、回加密，原模板永不动。缺字幕或缺配音会直接拒绝，不会生成半截草稿；烧进画面的标题生成前会再弹一次确认，发布页标题和话题不进画面。配音记录丢了可以直接上传音频。")}
+        <div class="row" style="margin-bottom:12px"><button id="scanTpl">重新扫描模板</button><span class="hint">模板：${esc(S.cfg.template_name)}</span></div>
+        <div id="tplReport">${S.report?(S.report.error?`<div class="err">扫描失败：${esc(S.report.error)}</div>`:renderReport(S.report)):`<div class="note">点上面的按钮扫描模板轨道结构。</div>`}</div>
+        <section class="panel" style="margin-top:14px">
+          <div class="panel-h"><span class="idx">① </span><b>画面标题确认</b><span class="desc">这两个字会烧进画面，生成前请核对</span></div>
+          <div class="two-col">
+            <div class="field"><span class="f-lab">第一行 · 大字</span>
+              <input id="confirmBig" value="${esc(d.big_title||"")}" placeholder="短促、能压在画面上">
+              <span class="hint">≤14 字 · 留空则画面没有大标题</span></div>
+            <div class="field"><span class="f-lab">第二行 · 小字</span>
+              <input id="confirmSmall" value="${esc(d.small_title||"")}" placeholder="补充信息，可留空">
+              <span class="hint">≤20 字 · 可留空</span></div>
+          </div>
+          <div class="shot" style="margin-top:8px"><span class="big" id="confirmShotBig">${esc(d.big_title||"大字标题")}</span><span class="small" id="confirmShotSmall">${esc(d.small_title||"小字补充")}</span></div>
+          <div class="panel-foot">这里改了会存回第 5 步的标题；点「生成剪映草稿」时还会再弹一次让你确认</div>
+        </section>
+        <section class="panel" style="margin-top:12px">
+          <div class="panel-h"><span class="idx">② </span><b>这一期要推进剪映的东西</b><span class="desc">四项都在这儿核对，缺配音或缺字幕不会生成</span></div>
+          <div class="push-list">
+            <div class="push-row"><span class="push-k">字幕</span>
+              <div class="push-v ${hasSubs5?'ok-t':'warn-t'}">${hasSubs5?`${subs5.length} 行 · 直接推进字幕轨（不用你管）`:'未生成（第 3 步先排字幕）'}</div></div>
+            <div class="push-row"><span class="push-k">配音</span>
+              <div class="push-v ${hasVoice5?'ok-t':'warn-t'}">${hasVoice5?
+                `<span class="mono">${esc(baseName(S.draft.voice_path))}</span> · ${S.draft.voice_dur?Number(S.draft.voice_dur).toFixed(1)+'s':''} · 推进音频轨
+                 <div style="margin-top:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                   <a class="ghost" href="${voiceDownloadUrl(S.draft.voice_path)}" download>下载音频</a>
+                   <button class="ghost" id="upVoiceBtn2">换配音（上传）</button>
+                   <input type="file" id="upVoiceFile2" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" style="display:none">
+                   <span style="font-size:11px;color:var(--hint)">下载名：${voiceNameTag(S.draft.voice_path)}</span>
+                 </div>
+                 <div id="voiceUploadState2" style="margin-top:6px"></div>
+                 <audio controls preload="none" src="${voiceSrc(S.draft.voice_path)}" style="width:100%;margin-top:8px"></audio>`
+                :`工作台没识别到已合成的配音。去第 4 步重新合成，或直接上传：
+                 <div style="margin-top:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                   <button class="ghost" id="upVoiceBtn2">上传已合成的配音</button>
+                   <input type="file" id="upVoiceFile2" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" style="display:none">
+                   <span style="font-size:11px;color:var(--hint)">支持 mp3 / wav / m4a 等</span>
+                 </div>
+                 <div id="voiceUploadState2" style="margin-top:6px"></div>`}</div></div>
+            <div class="push-row"><span class="push-k">画面标题</span>
+              <div class="push-v ok-t">大字 <b>${esc(d.big_title||"（空）")}</b> · 小字 <b>${esc(d.small_title||"（空）")}</b> · 推进主/副标题轨（上面 ① 可改）</div></div>
+            
+            <div class="push-row"><span class="push-k">视频素材</span>
+              <div class="push-v ${xvClips.length?'ok-t':'warn-t'}">${xvClips.length?
+                `${xvClips.length} 个 · 按顺序铺进视频轨（原声默认静音）：
+                 <div class="scroll" style="margin-top:6px">${xvClips.map((c,i)=>`<div class="line-item"><span>#${i+1}</span><span class="mono">${esc(baseName(c.path))}</span><span class="hint">${Number(c.seconds||0).toFixed(1)}s</span></div>`).join("")}</div>`
+                :'本期没下载 X 视频（可选）。要真实画面去第 6 步下载，不选也能生成草稿。'}</div></div>
+            <div class="push-row"><span class="push-k">MG 动画</span>
+              <div class="push-v ${mgClips.length?'ok-t':'warn-t'}">${mgClips.length?
+                `${mgClips.length} 段 · 叠在视频素材上层：<div class="mono" style="margin-top:4px">${mgClips.map((c,i)=>esc(baseName(c.path))).join("、")}</div>`
+                :'本期没做 MG 动画（可选），不影响生成。'}</div></div>
+          </div>
+          <div class="panel-foot">字幕和配音缺一个都不会生成；视频素材和 MG 是可选的，做了就一起推、没做就跳过。草稿箱目录名：<b>${esc(d.title||d.id)}</b></div>
+        </section>
+        <div class="row" style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px"><button class="primary" id="injectDraft" ${(hasVoice5&&hasSubs5)?'':'disabled'}>生成剪映草稿（真实写入）</button></div>
+        <div id="injectResult" class="note"></div>
+        <div class="hint" style="margin-top:10px">第 6 步下的 X 视频素材、第 7 步生成的 MG 动画，会作为新增视频轨叠进去，不影响模板原素材；两者都没做也能正常生成草稿。要自己换画面在剪映里手动替换。</div>
+        ${nextBtn("进入封面设计","","toStep8")}
+      </div>`; break;
+    }
+    case 8: v.innerHTML=`
+      <div class="card">
+        ${head("封面")}
+        <div class="row" style="margin-bottom:12px">
+          <button class="primary" id="coverGo">复制提示词并去生封面</button>
+          <button class="ghost" id="coverCopy">只复制提示词</button>
+          <span class="hint" id="coverFullLen">${coverPromptText().length} 字</span>
+        </div>
+        <section class="panel">
+          <div class="panel-h"><span class="idx">① </span><b>完整提示词</b><span class="desc">复制这个</span></div>
+          <textarea id="coverFull" readonly rows="16" class="mono" style="width:100%;line-height:1.7">${esc(coverPromptText())}</textarea>
+      
+        </section>
+        <details class="kb" id="coverTplBox" ${S.coverTplOpen?"open":""} style="margin-top:12px">
+          <summary>封面提示词模板</summary>
+          <div class="kb-body">
+            <div class="field"><span class="f-lab">封面要求模板 · 放在文案前面</span>
+              <textarea id="c_cover_tpl" rows="3" style="width:100%">${esc(S.cfg.cover_prompt||"")}</textarea>
+              <span class="hint">写 {script} 就替换成本期文案；不写就自动接在文案前面</span></div>
+            <div class="row"><button class="primary" id="saveCoverTpl">保存模板</button>
+              <span class="hint">保存后这一页照旧只显示完整提示词</span></div>
+          </div>
+        </details>
+        <div class="row end" style="margin-top:18px"><button class="primary" id="openMp4">进入 MP4 制作</button></div>
+      </div>`; break;
+    case 9: v.innerHTML=`
+      <div class="card">
+        ${head("发布素材")}
+        <div class="panel row" style="margin-bottom:16px;display:flex;flex-wrap:nowrap">
+          <span id="publishMediaState" class="grow" style="min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></span>
+          <button onclick="document.getElementById('publishCover').click()">选择封面</button>
+          <input id="publishCover" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          <button id="editPublish">${icon("pen")} 修改标题</button>
+        </div>
+
+        <div class="pub-final">
+          <section class="pub-card">
+            <div class="panel-h"><span class="idx">① </span><b>发布正文</b></div>
+            <div id="bodyPreview" class="pub-text mono"></div>
+            <div class="row"><button class="ghost copy-ico" title="复制正文" aria-label="复制正文" id="copyBodyLine">${COPY_ICON}</button><span class="hint"><span id="longLen"></span></span></div>
+          </section>
+          <section class="pub-card">
+            <div class="panel-h"><span class="idx">② </span><b>短标题</b></div>
+            <div id="shortPreview" class="pub-text"></div>
+            <div class="row"><button class="ghost copy-ico" title="复制短标题" aria-label="复制短标题" id="copyShort">${COPY_ICON}</button><span class="hint"><span id="shortLen"></span></span></div>
+          </section>
+        </div>
+        <details class="pub-edit" id="pubEditBox" ${S.pubEditOpen?"open":""}>
+          <summary>编辑标题和话题</summary>
+          <div class="pub-edit-body">
+            <div class="field"><span class="f-lab">长标题</span>
+              <textarea id="longTitle" rows="3" style="width:100%;font-size:13px" placeholder="爆点 + 关键词 + 开放式提问">${esc(d.long_title||"")}</textarea>
+              </div>
+            <div class="field"><span class="f-lab">话题</span>
+              <input id="topicsInput" value="${esc(publishTopics().join(" "))}" placeholder="在这里填话题，空格隔开（如 AI 人工智能 黑科技）">
+              <span class="hint">每条 ≤8 字<button id="topicsBig" class="ghost mini" style="margin-left:6px">填入通用大词</button></span></div>
+            <div class="field"><span class="f-lab">短标题</span>
+              <input id="shortTitle" value="${esc(cleanShort(d.short_title||""))}" placeholder="3 秒抓眼球，只留最炸的一口">
+              <span class="hint">只能有字、无空格标点</span></div>
+          </div>
+        </details>
+        <div class="row end" style="margin-top:16px">
+          <button class="primary" id="autoFillGo" title="自动上传并填写，最后手动发布">${icon("send")} 自动化发布</button>
+          <button id="publishGo" title="复制正文并打开视频号">${icon("pen")} 打开视频号自行填写</button>
+        </div>
+
+      </div>`; break;
+  }
+  bindDraftInputs(); updateMeta(); bindView(); updatePublishPreview();
+  if(__fid){
+    const __el=document.getElementById(__fid);
+    if(__el){ try{ __el.focus({preventScroll:true}); }catch(e){ __el.focus(); }
+      if(__sel){ try{ __el.setSelectionRange(__sel[0],__sel[1]); }catch(e){} } }
+  }
+  if(S.step===2) S.subtitleReset=false;   // 提示只在字幕页显示一次
+}
+function renderReport(r){
+  return `<div class="grid2" style="margin-bottom:12px">
+    <div class="ok">时长 ${r.duration_sec}s · ${r.track_count} 条轨道 · 视频素材 ${r.video_materials} 个 · 字幕材质 ${r.subtitle_materials} 个</div>
+    <div class="note">覆盖层文字：${r.overlay_texts.map(esc).join(" / ")||"无"}</div></div>
+    <div class="scroll"><table><thead><tr><th>轨</th><th>类型</th><th>段数</th><th>内容样例</th></tr></thead><tbody>
+    ${r.tracks.map(t=>`<tr><td>tr${t.index}</td><td>${esc(t.type)}</td><td>${t.segments}</td><td>${t.sample.map(esc).join("<br>")||"—"}</td></tr>`).join("")}
+    </tbody></table></div>`;
+}
+function busyBox(kind, msg){
+  const phase=S["aiPhase"+kind]||"正在准备请求";
+  const last=S["aiLast"+kind];
+  return `<div class="busy"><span class="spin"></span><span style="flex:1">
+    <b>${msg}</b><br>
+    <span id="ai${kind}Phase" style="font-size:12px;opacity:.9">${esc(phase)}</span><br>
+    <span style="font-size:12px;opacity:.75">模型一次返回整段结果，没有中间进度${last!=null?"；上次用时 "+last+"s":""}。完成后会列出改了哪几行。</span><br>
+    <span id="ai${kind}Elapsed" class="mono">已用时 0s</span></span></div>`;
+}
+function startAiTimer(kind){
+  const t0=Date.now(); S["aiStart"+kind]=t0;
+  clearInterval(S["aiTimer"+kind]);
+  S["aiTimer"+kind]=setInterval(()=>{
+    const el=document.getElementById("ai"+kind+"Elapsed");
+    if(el) el.textContent="已用时 "+Math.round((Date.now()-t0)/1000)+"s";
+  },1000);
+}
+function stopAiTimer(kind){
+  clearInterval(S["aiTimer"+kind]); S["aiTimer"+kind]=null;
+  S["aiLast"+kind]=Math.round((Date.now()-S["aiStart"+kind])/1000);
+}
+function setAiPhase(kind, text){
+  S["aiPhase"+kind]=text;
+  const el=document.getElementById("ai"+kind+"Phase");
+  if(el) el.textContent=text;
+}
+// 改动高亮：把 AI 校对的每一处改动直接标进两栏文本里（不另列表、不做定位/还原按钮）。
+// changes 的 pos 相对原文（规则稿），AI 只做等长单字替换，原文侧标 from、配音稿侧标 to。
+function ttsChanges(){
+  const ai=(S.aiTts?.ok && S.aiTts.changes)||[];
+  return ai.slice();
+}
+function markedText(text, changes, side){
+  const cs=(changes||[]).map(c=>({pos:+c.pos||0, from:c.from||"", to:c.to||""}))
+                        .filter(c=>c.from||c.to).sort((a,b)=>a.pos-b.pos);
+  let out="", at=0;
+  for(const c of cs){
+    if(c.pos<at) continue;
+    out+=esc(text.slice(at,c.pos));
+    const token=side==="script"?c.from:c.to;
+    if(token) out+=`<mark class="${side==="script"?"del":""}">${esc(token)}</mark>`;
+    at=c.pos+c.from.length;
+  }
+  out+=esc(text.slice(at));
+  return out;
+}
+async function restoreTtsOriginal(){
+  if(!window.confirm("把配音稿整篇还原成原文（原文不动，年份和百分比会按最新规则重新改写）。你在配音稿里的手改会全部丢掉，继续？")) return;
+  const src=S.draft.script||"";
+  const el=document.getElementById("ttsEdit"); if(el) el.value=src;
+  S.analysis.tts_text=src; S.draft.tts_text=src;
+  S.draft.tts_user_edited=false; S.draft.tts_reverted=[];
+  S.aiTts=null;
+  try{ await saveDraft(); }catch(e){ toast("保存失败："+e.message); }
+  render(); toast("配音稿已整篇还原成原文");
+}
+function aiTtsBox(){
+  if(S.aiBusyTts) return busyBox("Tts","AI 正在按语境校对多音字和轻声助词…");
+  const r=S.aiTts;
+  if(!r) return "";
+  if(!r.ok) return `<div class="warn">AI 校对未生效：${esc(r.error||"")}。已保留规则稿，可继续手改。</div>`;
+  return `<div class="ok">AI 校对完成（${esc(r.source)}，与规则稿相似度 ${r.similarity}），多音字调整 ${r.changes?.length||0} 处。${(r.warnings||[]).length?"<br>"+r.warnings.map(esc).join("；"):""}</div>`;
+}
+function aiSubBox(){
+  if(S.aiBusySub) return busyBox("Sub","两道工序：① AI 给超长行挑语义断点 → ② 自检长度与拆词；不合格自动退回规则稿");
+  const r=S.aiSub;
+  if(!r) return "";
+  const notes=(r.warnings||[]).map(esc).join("<br>");
+  if(!r.ok) return `<div class="warn">AI 断行未生效：${esc(r.error||"")}。本次未改动任何一行，当前仍是规则稿。${notes?"<br>"+notes:""}</div>`;
+  return `<div class="ok">AI 断行完成（${esc(r.source)}，共 ${r.lines.length} 行，处理 ${r.fixed_long_lines||0} 个超长子句）。${notes?"<br>"+notes:""}</div>`;
+}
+function aiSubCompare(){
+  const r=S.aiSub;
+  if(!r) return "";
+  const fmt=m=>`${m?.line_count||0} 行 · 最长 ${m?.max||0} / 最短 ${m?.min||0} 字 · 长度差 ${m?.spread||0}`;
+  if(!r.ok) return `<div class="warn" style="margin-top:10px">本次 AI 没改动任何一行：${esc(r.error||"")}<br>当前（规则稿）：${fmt(r.before_metrics)}</div>`;
+  if(!r.changed_lines) return `<div class="note" style="margin-top:10px">AI 结果与规则一致，未改动任何一行。${(r.warnings||[]).map(esc).join("；")}<br>当前：${fmt(r.after_metrics)}</div>`;
+  const rows=(r.diff||[]).slice(0,12).map(d=>`<div class="line-item"><span>${d.index}</span><span style="flex:1"><span style="color:var(--hint);text-decoration:line-through">${esc(d.before||"（空）")}</span> → <b>${esc(d.after||"（空）")}</b></span></div>`).join("");
+  return `<div class="card" style="margin-top:10px;padding:12px 14px">
+    <div class="sec-label" style="margin-bottom:8px">AI 改了 ${r.changed_lines} 行（${esc(r.source)}）· 质量评分 ${r.quality_before} → ${r.quality_after}（越小越好）</div>
+    <div class="grid2" style="margin-bottom:10px"><div class="note">改前：${fmt(r.before_metrics)}</div><div class="ok">改后：${fmt(r.after_metrics)}</div></div>
+    <div class="scroll" style="max-height:210px">${rows}</div>
+    ${(r.warnings||[]).length?`<div class="warn" style="margin-top:8px">${r.warnings.map(esc).join("；")}</div>`:""}
+  </div>`;
+}
+function aiTitleBox(){
+  if(S.aiBusyTitle) return busyBox("Title","AI 正在同时出画面内与发布页两套标题…");
+  const r=S.aiTitle;
+  if(!r) return "";
+  if(!r.ok) return `<div class="warn">${esc(r.error||"AI 起标题失败")}<br>你已填的标题没有被改动。</div>`;
+  return `<div class="cand">
+    <div class="r"><span>画面内大标题</span><b>${esc(r.big_title)}</b></div>
+    <div class="r"><span>画面内小标题</span><b>${esc(r.small_title)||"—"}</b></div>
+    <div class="r"><span>发布长标题</span><b>${esc(r.long_title)}<span class="hint" style="font-weight:400"> · ${String(r.long_title||"").length}/30-50 字</span></b></div>
+    ${r.long_title_suggest?`<div class="r"><span>长标题建议版（采用这个）</span><b>${esc(r.long_title_suggest)}<span class="hint" style="font-weight:400"> · ${String(r.long_title_suggest).length}/50 字</span></b></div>`:""}
+    <div class="r"><span>发布短标题</span><b>${esc(r.short_title)}<span class="hint" style="font-weight:400"> · ${shortUnits(r.short_title)}/10 字</span></b></div>
+    <div class="r"><span>话题</span><span>${(r.topics||[]).map(t=>"#"+esc(t)).join(" ")||"—"}</span></div>
+    ${r.reason?`<div class="note">${esc(r.reason)}</div>`:""}
+    ${r.warning?`<div class="warn" style="margin-top:8px">${esc(r.warning)}</div>`:""}
+    <div class="hint">发布长/短标题、话题会一并写入本期，到第 7 步发布包里审改和复制</div>
+    <div class="row"><button class="primary" id="adoptTitle">采用这一套</button></div>
+  </div>`;
+}
+function grabTitleInputs(){
+  ["bigTitle","smallTitle","longTitle","shortTitle","topicsInput"].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    const key={bigTitle:"big_title",smallTitle:"small_title",longTitle:"long_title",shortTitle:"short_title",topicsInput:"topics"}[id];
+    if(key==="topics") S.draft[key]=cleanTopics(el.value);
+    else if(key==="short_title") S.draft[key]=cleanShort(el.value);
+    else S.draft[key]=el.value;
+  });
+}
+function importTitleResult(){
+  const input=document.getElementById("titleImportText");
+  const error=document.getElementById("titleImportError");
+  try{
+    const text=input.value.trim();
+    const start=text.indexOf("{"), end=text.lastIndexOf("}");
+    if(start<0 || end<start) throw new Error("没有找到 JSON 内容，请粘贴完整的 AI 结果。");
+    const json=text.slice(start,end+1);
+    let r;
+    try{ r=JSON.parse(json); }
+    catch(_){
+      try{ r=JSON.parse(json.replace(/[“”]/g,'"')); }
+      catch(_){ throw new Error("JSON 格式无法识别，请检查是否复制完整。"); }
+    }
+    const keys=["big_title","small_title","long_title","short_title"];
+    if(!r || keys.some(k=>typeof r[k]!=="string") || !Array.isArray(r.topics) || r.topics.some(t=>typeof t!=="string"))
+      throw new Error("结果缺少标题或话题字段，请粘贴包含五项内容的完整结果。");
+    grabTitleInputs();
+    S.draft.big_title=r.big_title; S.draft.small_title=r.small_title;
+    S.draft.long_title=r.long_title; S.draft.short_title=cleanShort(r.short_title);
+    S.draft.topics=withBrands(r.topics).map(cleanTopic).filter(t=>t && t.length<=8).slice(0,8);
+    S.aiTitle=null;
+    saveSoon(); render(); toast("已识别并填写标题和话题，请检查后继续");
+  }catch(e){ error.textContent=e.message; error.style.display="block"; }
+}
+async function runTitleAI(){
+  if(!S.draft) return;
+  if(S.aiBusyTitle){ toast("上一次起标题还在跑，等它结束再点"); return; }
+  grabTitleInputs();
+  const did=S.draft.id;
+  S.aiBusyTitle=true; S.aiTitle=null;
+  S.aiPhaseTitle="① 已提交给 AI，等模型返回一套标题";
+  startAiTimer("Title"); toast("正在让 AI 起标题…");
+  render();
+  let msg="";
+  try{
+    const r=await post("/api/title/ai",{script:S.draft.script||""});
+    setAiPhase("Title","② 已拿到结果，正在校验字段");
+    if(S.draft?.id===did) S.aiTitle=r;
+    msg=r.ok?"AI 标题已出，请审改后点「采用这一套」":("AI 未生效："+(r.error||"未知原因"));
+  }catch(e){
+    if(S.draft?.id===did) S.aiTitle={ok:false,error:e.message};
+    msg="AI 起标题失败："+e.message;
+  }finally{
+    S.aiBusyTitle=false; stopAiTimer("Title"); saveDraft().catch(()=>{}); render(); toast(msg);
+  }
+}
+async function adoptTitle(){
+  const r=S.aiTitle; if(!r||!r.ok) return;
+  S.draft.big_title=r.big_title; S.draft.small_title=r.small_title;
+  S.draft.long_title=r.long_title_suggest||r.long_title; S.draft.short_title=cleanShort(r.short_title);
+  // 候选里的每条话题各自清洗，别拼回字符串再按空格拆（Open AI 会被拆成两个标签）
+  if((r.topics||[]).length) S.draft.topics=withBrands(r.topics||[]).map(cleanTopic).filter(Boolean).slice(0,8);
+  await saveDraft(); render(); toast(r.warning||"已采用这一套标题；发布页部分到发布包里审改");
+}
+function subText(){
+  if(S.draft?.subtitle_lines && S.draft.subtitle_lines.length) return S.draft.subtitle_lines.join("\n");
+  return (S.analysis?.subtitle.lines||[]).join("\n");
+}
+async function runTtsAI(overwrite){
+  if(!S.draft||!S.analysis) return;
+  if(S.aiBusyTts){ toast("上一次 AI 校对还在跑，等它结束再点"); return; }
+  S.aiBusyTts=true; S.aiTried[S.draft.id+":tts"]=1;
+  const did=S.draft.id;
+  // 先接住用户手改过的当前稿，避免用旧规则稿去校对、也避免重绘覆盖
+  const live=document.getElementById("ttsEdit");
+  if(live){ S.analysis.tts_text=live.value; S.draft.tts_text=live.value; }
+  S.aiPhaseTts="① 已提交给 AI，等模型返回校对结果";
+  startAiTimer("Tts"); toast("正在让 AI 校对读音…");
+  render();  // 立刻重绘：按钮禁用 + 转圈状态条，点下去就有反馈
+  let msg="";
+  try{
+    const r=await post("/api/tts/proofread",{script:S.draft.script,tts_text:S.analysis.tts_text});
+    setAiPhase("Tts","② 已拿到结果，正在校验改动白名单与不丢字");
+    S.aiTts=r;
+    if(r.ok && S.draft?.id===did && (overwrite || !S.draft.tts_user_edited)){
+      const text=r.text||S.analysis.tts_text;
+      S.analysis.tts_text=text; S.draft.tts_text=text;
+      // 手动还原过的地方要保持「用户稿」身份，否则下次刷新会被规则稿重新改回去
+      S.draft.tts_user_edited=!!(S.draft.tts_reverted||[]).length;
+      await saveDraft();
+    }
+    msg=r.ok?("AI 校对完成，多音字调整 "+(r.changes?.length||0)+" 处"):("AI 校对未生效："+(r.error||"未知原因"));
+  }catch(e){
+    S.aiTts={ok:false,error:e.message,changes:[]}; msg="AI 校对失败："+e.message;
+  }finally{
+    S.aiBusyTts=false; stopAiTimer("Tts"); saveDraft().catch(()=>{}); render(); toast(msg);
+  }
+}
+async function runSubAI(overwrite){
+  if(!S.draft) return;
+  if(S.aiBusySub){ toast("上一次 AI 断行还在跑，等它结束再点"); return; }
+  S.aiBusySub=true; S.aiTried[S.draft.id+":sub"]=1;
+  const did=S.draft.id;
+  const n=+(document.getElementById("maxChars")?.value||S.cfg?.subtitle_max_chars||15);
+  if(S.analysis?.subtitle) S.analysis.subtitle.max_chars=n;
+  S.aiPhaseSub="① 标点切分 + 长度检查已完成，等 AI 给超长行的语义断点";
+  startAiTimer("Sub"); toast("正在让 AI 按语义找断点…");
+  render();
+  let msg="";
+  try{
+    if(n!==S.cfg.subtitle_max_chars){ S.cfg.subtitle_max_chars=n; await post("/api/config",{subtitle_max_chars:n}); }
+    const r=await post("/api/subtitle/ai",{script:S.draft.script,max_chars:n});
+    setAiPhase("Sub","② 第一遍断点已回，正在自检 + 校验不丢字 / 词边界 / 长度均衡");
+    S.aiSub=r;
+    const hasUser=S.draft.subtitle_lines&&S.draft.subtitle_lines.length;
+    if(r.ok && (overwrite || !hasUser) && S.draft?.id===did){
+      S.draft.subtitle_lines=(r.lines||[]).slice();
+      S.draft.subtitle_ver=r.rule_ver||S.analysis?.subtitle?.rule_ver;
+      await saveDraft();
+    }
+    msg=r.ok?("AI 断行完成，改了 "+(r.changed_lines||0)+" 行"):("AI 断行未生效："+(r.error||"")+"，未改动字幕");
+  }catch(e){
+    S.aiSub={ok:false,error:e.message,lines:S.analysis?.subtitle.lines||[]}; msg="AI 断行失败："+e.message;
+  }finally{
+    S.aiBusySub=false; stopAiTimer("Sub"); saveDraft().catch(()=>{}); render(); toast(msg);
+  }
+}
+function maybeAutoAI(){
+  // 默认关：进步骤不再自动跑 AI，必须用户点按钮（配置里可打开）
+  if(!S.draft||!S.analysis||S.cfg?.ai_auto_run!==true) return;
+  const id=S.draft.id;
+  if(S.step===1 && S.cfg?.ai_proofread!==false && !S.aiTried[id+":tts"]) runTtsAI(false);
+  if(S.step===2 && S.cfg?.ai_subtitle!==false && !S.aiTried[id+":sub"]) runSubAI(false);
+}
+async function analyze(){
+  // 只有用户手改过的稿子才带回去；没手改过的一律按最新规则重算，
+  // 免得旧草稿里存着的旧规则稿（比如年份还是阿拉伯数字）一直留在页面上。
+  const keep=S.draft.tts_user_edited?(S.draft.tts_text||undefined):undefined;
+  const b={script:S.draft.script, tts_text:keep,
+           long_title:S.draft.long_title||"", short_title:S.draft.short_title||"",
+           topics:S.draft.topics&&S.draft.topics.length?S.draft.topics:undefined};
+  S.analysis=await post("/api/analyze",b);
+  if(!S.draft.tts_user_edited){ S.draft.tts_text=S.analysis.tts_text; S.draft.tts_reverted=[]; }
+  // 断行规则换了版本，草稿里存的旧字幕不能一直糊在页面上；手改从这一版起继续保留
+  const ver=S.analysis.subtitle?.rule_ver;
+  if(ver && S.draft.subtitle_ver!==ver){
+    S.draft.subtitle_lines=S.analysis.subtitle.lines.slice();
+    S.draft.subtitle_ver=ver;
+    S.subtitleReset=true;
+  }
+  await saveDraft();
+}
+function bindXVBlock(){
+  const upload=document.getElementById("xvUpload"), files=document.getElementById("xvUploadFiles");
+  if(upload && files){
+    upload.onclick=()=>files.click();
+    files.onchange=async()=>{
+      const selected=Array.from(files.files||[]), did=S.draft.id;
+      if(!selected.length) return;
+      upload.disabled=true;
+      let added=0, errors=[];
+      for(const file of selected){
+        upload.textContent=`上传中 ${added+errors.length+1}/${selected.length}…`;
+        try{
+          const res=await fetch("/api/xvideo/upload?id="+encodeURIComponent(did)+"&name="+encodeURIComponent(file.name),{method:"POST",body:file});
+          const data=await res.json();
+          if(!res.ok||!data.ok) throw Error(data.error||"上传失败");
+          if(S.draft?.id===did){
+            (S.draft.xvideo_clips||(S.draft.xvideo_clips=[])).push(data.clip);
+            if(!await saveDraft()) throw Error("素材已保存，但草稿保存失败，请重新选择本期后重试");
+          }else{
+            const draft=await api("/api/drafts/"+encodeURIComponent(did));
+            (draft.xvideo_clips||(draft.xvideo_clips=[])).push(data.clip);
+            await post("/api/drafts/"+encodeURIComponent(did),draft);
+          }
+          added++;
+        }catch(e){ errors.push(file.name+"："+e.message); }
+      }
+      if(S.draft?.id===did) render();
+      toast(errors.length?`已上传 ${added} 个；${errors.join("；")}`:`已上传 ${added} 个视频并加入本期`);
+    };
+  }
+  const source=document.getElementById("sourceDraft");
+  if(source) source.oninput=()=>{S.draft.source_draft=source.value;$("#sourceCount").textContent=source.value.length+" 字";saveSoon();};
+  const extract=document.getElementById("extractLinks");
+  if(extract) extract.onclick=()=>{
+    const found=extractXvUrls(source.value);
+    if(!found.length){ toast('没有找到网址，原有待下载链接未更改'); return; }
+    S.draft.xvideo_links=found; S.xvLinks=found.join("\n"); links.value=S.xvLinks; $("#linkPanel").open=true; $("#linkCount").textContent=found.length; saveSoon();
+    toast(`提取到 ${found.length} 条网址；搜索页和趋势页请先打开查找具体视频`);
+  };
+  const links=document.getElementById("xvLinks");
+  if(links) links.oninput=()=>{
+    S.xvLinks=links.value;
+    $("#linkCount").textContent=links.value.split(/\\n/).filter(x=>x.trim()).length;
+    S.draft.xvideo_links=links.value.split(/[\r\n]+/).map(x=>x.trim()).filter(Boolean);
+    saveSoon();
+  };
+  const dl=document.getElementById("xvDownload");
+  if(dl) dl.onclick=async()=>{
+    const urls=extractXvUrls(links.value);
+    if(!urls.length){ toast("先贴至少一个视频链接"); return; }
+    const box=document.getElementById("xvResult");
+    S.xvBusy=true; dl.disabled=true; dl.textContent="下载中…";
+    if(box){ box.className="note"; box.innerHTML=`<span class="spin"></span> 正在打开桌面下载器并填写链接…`; }
+    try{
+      const did=S.draft.id;
+      const started=await post("/api/xvideo/desktop/start",{urls, id:did});
+      if(!started.ok) throw Error(started.error||"无法启动桌面下载器");
+      let r;
+      do{
+        await new Promise(resolve=>setTimeout(resolve,2000));
+        r=await api("/api/xvideo/desktop/status?id="+encodeURIComponent(did));
+      }while(r.state==="running");
+      if(r.state!=="done") throw Error(r.error||"下载器任务未完成，请检查桌面窗口");
+      if(S.draft?.id!==did) return;
+      if((r.clips||[]).length){
+        // 合并进本期，按路径去重
+        const cur=(S.draft.xvideo_clips||[]).slice();
+        const seen=new Set(cur.map(c=>c.path));
+        for(const c of (r.clips||[])) if(!seen.has(c.path)){ cur.push(c); seen.add(c.path); }
+        S.draft.xvideo_clips=cur;
+        S.draft.xvideo_links=urls;
+        await saveDraft();
+        toast(`桌面下载器已完成，素材目录中有 ${r.clips.length} 个视频，已加入本期`);
+      } else toast("下载器已结束，但没有下载到视频，请查看桌面窗口日志");
+      S.xvLast={ok:!!(r.clips||[]).length,error:(r.clips||[]).length?"下载器已结束，找到的视频已加入本期；详细结果请查看桌面窗口。":"没有下载到视频，请查看桌面窗口的错误日志。"};
+      render();
+    }catch(e){
+      S.xvLast={ok:false,error:e.message};
+      if(box){ box.className="err"; box.textContent="下载失败："+e.message; }
+      toast("下载失败："+e.message);
+    }finally{
+      S.xvBusy=false;
+      const b2=document.getElementById("xvDownload");
+      if(b2){ b2.disabled=false; b2.textContent="下载视频"; }
+    }
+  };
+  const od=document.getElementById("xvOpenDir");
+  if(od) od.onclick=async()=>{
+    try{ const r=await post("/api/xvideo/open",{id:S.draft.id,what:"dir"}); toast(r.ok?"已打开素材文件夹":(r.error||"打开失败"));}
+    catch(e){ toast("打开失败："+e.message); }
+  };
+  const og=document.getElementById("xvOpenGui");
+  if(og) og.onclick=async()=>{
+    try{ const r=await post("/api/xvideo/open",{id:S.draft.id,what:"gui"}); toast(r.ok?"已打开下载器窗口":(r.error||"打开失败"));}
+    catch(e){ toast("打开失败："+e.message); }
+  };
+  document.querySelectorAll("[data-xv-del]").forEach(b=>b.onclick=async()=>{
+    const i=+b.dataset.xvDel;
+    const clips=S.draft.xvideo_clips||[];
+    clips.splice(i,1); S.draft.xvideo_clips=clips;
+    try{ await saveDraft(); }catch(e){}
+    render(); toast("已移除这个素材");
+  });
+}
+function extractXvUrls(text){
+  const candidates=(String(text||"").match(/https?:\/\/[^\s<>"'，。；、）】|]+/gi)||[])
+    .map(u=>u.replace(/[)\]}>.,;!?]+$/g,""));
+  return [...new Set(candidates.filter(u=>{try{const p=new URL(u);return p.protocol==="http:"||p.protocol==="https:"}catch{return false}}))];
+}
+function bindMGBlock(){
+  const sents=(S.mgSentences&&S.mgSentences.sentences)||[];
+  document.querySelectorAll("[data-mg-line]").forEach(cb=>cb.onchange=()=>{
+    if(!S.mgSel) S.mgSel=new Set();
+    const i=+cb.dataset.mgLine;
+    if(cb.checked) S.mgSel.add(i); else S.mgSel.delete(i);
+    const info=document.getElementById("mgSelInfo");
+    if(info) info.textContent=S.mgSel.size?`已选 ${S.mgSel.size} 句`:"未勾选 = 整篇做一份";
+  });
+  const whole=document.getElementById("mgWhole");
+  if(whole) whole.onclick=()=>{ S.mgSel=new Set(); render(); };
+  const reload=document.getElementById("mgReload");
+  if(reload) reload.onclick=async()=>{
+    try{
+      const r=await api("/api/mg/sentences?id="+encodeURIComponent(S.draft.id));
+      S.mgSentences=r; S.mgSel=null; S.mgSentTried=S.draft.id;
+      render(); toast(r.ok?`已重新读取 ${r.total} 句原文`:"读取失败");
+    }catch(e){ toast("重新读取失败："+e.message); }
+  };
+  document.querySelectorAll("[data-mg-del]").forEach(b=>b.onclick=async()=>{
+    const i=+b.dataset.mgDel;
+    const clips=S.draft.mg_clips||[];
+    clips.splice(i,1); S.draft.mg_clips=clips;
+    try{ await saveDraft(); }catch(e){}
+    render(); toast("已移除这段动画");
+  });
+  const gen=document.getElementById("mgGen");
+  if(gen) gen.onclick=async()=>{
+    const box=document.getElementById("mgResult");
+    // 选中的原文字句 -> 连续句合成一段；不连续的分开生成，各自落自己的时间点
+    const picked=(S.mgSel&&S.mgSel.size)?[...S.mgSel].sort((a,b)=>a-b):sents.map(s=>s.i);
+    if(!picked.length){ if(box){box.className="warn";box.textContent="本期没有可生成的文案句子";} return; }
+    const groups=[]; let cur=[];
+    for(const i of picked){
+      if(cur.length && i!==cur[cur.length-1]+1){ groups.push(cur); cur=[]; }
+      cur.push(i);
+    }
+    if(cur.length) groups.push(cur);
+    S.mgBusy=true;
+    gen.disabled=true; gen.textContent="生成中…";
+    try{
+      if(!S.mgAlign){
+        const al=await post("/api/mg/align",{voice_path:S.draft.voice_path,subtitles:S.draft.subtitle_lines||[]});
+        if(al.error) throw new Error(al.error);
+        S.mgAlign=al.lines;
+      }
+      const subs=S.draft.subtitle_lines||[];
+      const clips=(S.draft.mg_clips||[]).slice();
+      for(let gi=0; gi<groups.length; gi++){
+        const g=groups[gi];
+        const text=g.map(i=>sents[i]?.text||"").filter(Boolean).join(""); // 未脱敏原文喂 AI
+        if(!text.trim()) continue;
+        const idx=[];
+        g.forEach(i=>{
+          const s=sents[i];
+          if(s && s.sub_start!=null && s.sub_end!=null){
+            for(let j=s.sub_start;j<s.sub_end && j<subs.length;j++) idx.push(j);
+          }
+        });
+        if(box){ box.className="note"; box.innerHTML=`<span class="spin"></span> 正在生成第 ${gi+1}/${groups.length} 段：对齐 → AI 分镜 → 渲染…`; }
+        const r=await post("/api/mg/generate",{
+          text, id:S.draft.id, align:S.mgAlign, align_indexes:idx.length?idx:null,
+          subtitles:subs, voice_path:S.draft.voice_path});
+        if(r.error) throw new Error(r.error);
+        clips.push({path:r.out, start_sec:r.start_sec, seconds:r.seconds,
+                    label:text.slice(0,18), scenes:r.scenes});
+        S.mgLast=r;
+      }
+      S.draft.mg_clips=clips;
+      await saveDraft();
+      render(); toast(`MG 动画已生成 ${groups.length} 段并加入本期`);
+    }catch(e){
+      if(box){ box.className="err"; box.textContent="生成失败："+e.message; }
+      toast("MG 生成失败");
+    }finally{
+      S.mgBusy=false;
+      const g2=document.getElementById("mgGen");
+      if(g2){ g2.disabled=false; g2.textContent="生成 MG 动画"; }
+    }
+  };
+}
+function withBrands(tags){
+  return /(?:chat\s*)?gpt[\s.\-]*\d|chat\s*gpt|open\s*ai/i.test(S.draft?.script||"")
+    ?["OpenAI","ChatGPT",...tags.filter(t=>!/^(openai|chatgpt)$/i.test(t))]:tags;
+}
+function generateButton(field,name){
+  return `<button class="mini ghost" data-generate="${field}" title="生成${name}" aria-label="生成${name}">${icon("magic")}</button>`;
+}
+async function generateField(button){
+  const field=button.dataset.generate, script=S.draft.script;
+  const ids={short_title:"shortTitle",long_title:"longTitle",topics:"topicsInput",big_title:"bigTitle",small_title:"smallTitle"};
+  const before=Object.fromEntries(Object.values(ids).map(id=>[id,$("#"+id).value]));
+  button.disabled=true;
+  try{
+    const result=await post("/api/title/field",{field,script});
+    if(!button.isConnected||S.draft.script!==script)return;
+    const changes=Object.entries(result).filter(([key])=>ids[key]);
+    if(changes.some(([key])=>$("#"+ids[key]).value!==before[ids[key]]))return toast("已保留手动修改");
+    for(const [key,value] of changes){
+      const input=$("#"+ids[key]);
+      input.value=Array.isArray(value)?value.join(" "):value;
+      input.dispatchEvent(new Event("input"));
+    }
+    await saveDraft();
+  }catch(e){toast(e.message)}finally{button.disabled=false}
+}
+async function bindRules(){
+  const rows=$("#ruleRows"),add=$("#addRule"),save=$("#saveRules");
+  if(!rows)return;
+  add.disabled=save.disabled=true;
+  try{
+    S.rules??=(await api("/api/subtitle/rules")).rules;
+    if(!rows.isConnected)return;
+    const paint=()=>{
+      rows.innerHTML=S.rules.map((r,i)=>`<div data-index="${i}" class="row" style="display:grid;grid-template-columns:20px 1fr auto 1fr 36px;margin-bottom:5px">
+        <input type="checkbox" data-key="enabled" aria-label="启用" ${r.enabled?"checked":""}>
+        <input data-key="word" placeholder="原词" aria-label="原词" value="${esc(r.word)}">→
+        <input data-key="code" placeholder="替换为" aria-label="替换为" value="${esc(r.code)}">
+        <button title="删除规则" class="ghost">×</button></div>`).join("");
+    };
+    rows.oninput=({target:t})=>{
+      S.rules[t.parentElement.dataset.index][t.dataset.key]=t.type==="checkbox"?t.checked:t.value;
+    };
+    rows.onclick=({target:t})=>{if(t.matches("button")){S.rules.splice(+t.parentElement.dataset.index,1);paint()}};
+    add.onclick=()=>{S.rules.unshift({word:"",code:"",enabled:true});paint();rows.querySelector('[data-key=word]').focus()};
+    save.onclick=async()=>{
+      try{
+        const rules=S.rules.map(r=>({...r,word:r.word.trim()}));
+        await post("/api/subtitle/rules",{rules});
+        toast("已保存。点击「按规则重排」可更新本期字幕");
+      }catch(e){toast(e.message)}
+    };
+    paint(); add.disabled=save.disabled=false;
+  }catch(e){rows.textContent=e.message}
+}
+function bindView(){
+  bindRules();
+  document.querySelectorAll("[data-generate]").forEach(b=>b.onclick=()=>generateField(b));
+  for(const [btn,key] of [["vaultSetup","obsidian_vault"],["voiceSetup","voicebox_url"]]){
+    const el=$("#"+btn);
+    if(el)el.onclick=()=>{
+      openCfgDrawer();
+      const input=$("#c_"+key),section=input?.closest("details");
+      if(section)section.open=true;
+      input?.focus();
+    };
+  }
+  const copyTts=document.getElementById("copyTtsText");
+  if(copyTts) copyTts.onclick=()=>copy(document.getElementById("ttsEdit")?.value||"").then(()=>toast("配音稿已复制，可粘贴到 Voicebox")).catch(e=>toast(e.message));
+  for(const [selector,key] of [[".help-toggle","help"],["#xvOpenDir","folder"],["#xvOpenGui","external"],["#autoDraftTitle","magic"],["#copyTts","copy"]]){
+    const el=document.querySelector(selector);
+    if(!el)continue;
+    el.title=el.title||el.textContent.trim();el.setAttribute("aria-label",el.title);
+    el.classList.add("icon-action");el.innerHTML=icon(key);
+  }
+  const ht=document.querySelector(".help-toggle");
+  if(ht) ht.onclick=()=>{
+    const box=document.querySelector(".help-body"); if(!box) return;
+    ht.setAttribute("aria-expanded",box.classList.toggle("on"));
+  };
+  const go=(id,n,fn)=>{const el=document.getElementById(id);if(el)el.onclick=async()=>{ if(fn)try{await fn()}catch(e){toast(e.message);return} S.step=n; try{await saveDraft()}catch(e){} render();};};
+  const openMp4=document.getElementById("openMp4"); if(openMp4) openMp4.onclick=()=>document.getElementById("newsEditor").click();
+  go("toScript",0);
+  go("toStep1",1,async()=>{ await analyze(); });
+
+  const approve=$("#confirmVoice");
+  if(approve)approve.onclick=async()=>{
+    const draft=S.draft, value=$("#ttsEdit").value;
+    if(!value.trim())return toast("配音稿为空");
+    draft.tts_text=value; draft.voice_confirmed_text=value; draft.tts_user_edited=true;
+    if(!await saveDraft())draft.voice_confirmed_text="";
+    syncVoiceButtons();
+  };
+  go("editPublish",4,()=>{S.returnPublish=true});
+  go("backPublish",9,()=>{S.returnPublish=false});
+  go("toSubs",2); go("toTitle",4);
+  go("toStep3",4); go("toStep4",4); go("toStep5",5); go("toStep6",6); go("toStep7",7,async()=>{ await loadReport(); }); go("toStep8",8); go("toStep9",9);
+  if(S.step===5 || S.step===10) bindXVBlock();
+  bindVoiceUpload("upVoiceBtn","upVoiceFile","voiceUploadState");
+  bindVoiceUpload("upVoiceBtn2","upVoiceFile2","voiceUploadState2");
+  // 草稿页标题确认：就地微调大字/小字，实时预览并存回本期（第5步同一字段）
+  const cb=document.getElementById("confirmBig"), csm=document.getElementById("confirmSmall");
+  if(cb){
+    const sync=()=>{
+      S.draft.big_title=cb.value; S.draft.small_title=csm?csm.value:"";
+      const sb=document.getElementById("confirmShotBig"), ss=document.getElementById("confirmShotSmall");
+      if(sb) sb.textContent=cb.value||"大字标题";
+      if(ss) ss.textContent=(csm?csm.value:"")||"小字补充";
+      saveSoon();
+    };
+    cb.oninput=sync; if(csm) csm.oninput=sync;
+  }
+  const ai=document.getElementById("aiNorm"); if(ai) ai.onclick=async()=>{
+    const old=ai.textContent; ai.disabled=true; ai.textContent="AI 转写中…"; toast("正在调用 AI 从原文转写…");
+    try{
+      const r=await post("/api/normalize/ai",{script:S.draft.script});
+      document.getElementById("ttsEdit").value=r.tts_text; S.analysis.tts_text=r.tts_text; S.draft.tts_text=r.tts_text; toast("AI 转写已填入，可继续手改");
+    }catch(e){ toast("AI 兜底失败："+e.message); }
+    finally{ ai.disabled=false; ai.textContent=old; }
+  };
+  const rst=document.getElementById("restoreTts"); if(rst) rst.onclick=restoreTtsOriginal;
+  const pr=document.getElementById("aiProofread"); if(pr) pr.onclick=()=>runTtsAI(true);
+  const as=document.getElementById("aiSub"); if(as) as.onclick=()=>runSubAI(true);
+  const rs=document.getElementById("ruleSub"); if(rs) rs.onclick=async()=>{try{
+    const n=+document.getElementById("maxChars").value;
+    S.cfg.subtitle_max_chars=n; await post("/api/config",{subtitle_max_chars:n});
+    await analyze(); S.draft.subtitle_lines=S.analysis.subtitle.lines.slice();
+    S.draft.subtitle_ver=S.analysis.subtitle.rule_ver;
+    S.aiSub=null; await saveDraft(); render(); toast("已按 "+n+" 字规则重排");
+  }catch(e){toast(e.message)}};
+  const cs=document.getElementById("copySubs"); if(cs) cs.onclick=()=>{
+    const el=document.getElementById("subEdit");
+    if(!el){ toast("字幕框还没加载"); return; }
+    copy(el.value).then(()=>toast("已复制 "+el.value.split("\n").length+" 行字幕")).catch(e=>toast(e.message)); };
+  const sv=document.getElementById("startVoice"); if(sv) sv.onclick=async()=>{try{
+    if(S.voiceState?.state==="running"){ toast("这一遍还在合成，等它跑完再重跑"); return; }
+    const t=S.draft.voice_confirmed_text; if(!t||t!==$("#ttsEdit")?.value)return toast("请先确认配音稿");
+    if(!await saveDraft()||!sv.isConnected||t!==$("#ttsEdit")?.value)return;
+    await post("/api/voice/start",{id:S.draft.id,tts_text:t});
+    S.voiceState={state:"running",message:"配音任务已启动"}; syncVoiceButtons();
+    const box=document.getElementById("voiceResult"); if(box) box.innerHTML=`<div class="busy"><span class="spin"></span>配音任务已启动…</div>`;
+    toast(S.draft.voice_path?"已重新提交合成，完成后看下面的最新路径":"配音任务已启动"); pollVoice();
+  }catch(e){toast(e.message)}};
+  const cv=document.getElementById("cancelVoice"); if(cv) cv.onclick=async()=>{
+    try{
+      await post("/api/voice/cancel",{id:S.draft.id});
+      S.voiceState={state:"cancelled",message:"已取消本次配音合成"}; syncVoiceButtons();
+      const box=document.getElementById("voiceResult");
+      if(box) box.innerHTML=`<div class="note">已取消本次合成，没有写入新的配音。点「生成配音」可重新开始。</div>`;
+      toast("已取消本次配音合成");
+    }catch(e){toast(e.message)}
+  };
+  const at=document.getElementById("aiTitleGo"); if(at) at.onclick=()=>runTitleAI();
+  const ad=document.getElementById("adoptTitle"); if(ad) ad.onclick=()=>adoptTitle();
+  const ti=document.getElementById("titleImport"); if(ti) ti.onclick=importTitleResult;
+  const yg=document.getElementById("yanggeGo"); if(yg) yg.onclick=()=>yangge(true);
+  const yc=document.getElementById("yanggeCopy"); if(yc) yc.onclick=()=>yangge(false);
+  const cg=document.getElementById("coverGo"); if(cg) cg.onclick=()=>cover(true);
+  const cc=document.getElementById("coverCopy"); if(cc) cc.onclick=()=>cover(false);
+  const cvp=document.getElementById("c_cover_tpl"); if(cvp) cvp.oninput=()=>{
+    const full=document.getElementById("coverFull");
+    if(full){ full.value=coverPromptText();
+      const len=document.getElementById("coverFullLen"); if(len) len.textContent=full.value.length+" 字"; }
+  };
+  const ctb=document.getElementById("coverTplBox"); if(ctb) ctb.ontoggle=()=>{ S.coverTplOpen=ctb.open; };
+  const sct=document.getElementById("saveCoverTpl"); if(sct) sct.onclick=async()=>{
+    const tpl=document.getElementById("c_cover_tpl")?.value||"";
+    try{
+      S.cfg=await post("/api/config",{cover_prompt:tpl});
+      toast("模板已保存"); render();
+    }catch(e){ toast("保存失败："+e.message); }
+  };
+  const st=document.getElementById("scanTpl"); if(st) st.onclick=async()=>{await loadReport(true);render();};
+  bindMGBlock();
+  const inj=document.getElementById("injectDraft"); if(inj) inj.onclick=async()=>{
+    // 烧进画面的标题：推送前必须确认一次，别默默怼上去
+    const big=(document.getElementById("confirmBig")?.value||S.draft.big_title||"").trim();
+    const small=(document.getElementById("confirmSmall")?.value||S.draft.small_title||"").trim();
+    S.draft.big_title=big; S.draft.small_title=small; saveSoon();
+    const subs=(S.draft?.subtitle_lines&&S.draft.subtitle_lines.length)?S.draft.subtitle_lines:(S.analysis?.subtitle?.lines||[]);
+    const xvN=(S.draft.xvideo_clips||[]).length, mgN=(S.draft.mg_clips||[]).length;
+    const bn=(p)=>String(p||"").split(/[\\/]/).pop();
+    const warn=big?"":`\n⚠ 大字标题是空的，生成后画面上没有主标题。`;
+    const lines=[
+      `标题　大字「${big||"（空）"}」/ 小字「${small||"（空）"}」→ 主/副标题轨`,
+      `字幕　${subs.length} 行 → 字幕轨（直接推，不用你管）`,
+      `配音　${S.draft.voice_path?bn(S.draft.voice_path)+(S.draft.voice_dur?"（"+Number(S.draft.voice_dur).toFixed(1)+"s）":""):"（无）"} → 音频轨`,
+      `视频素材　${xvN?xvN+" 个 → 视频轨（原声静音）":"（本期没下载，可选）"}`,
+      `MG 动画　${mgN?mgN+" 段 → 叠在视频素材上层":"（本期没做，可选）"}`,
+    ];
+    const reminder=sourceReminder(S.draft.xvideo_clips,S.draft.voice_dur);
+    if(reminder) lines.push("按当前顺序预估，"+reminder);
+    if(!window.confirm(`即将生成一份新剪映草稿，把这一期确认好的东西推进去：\n\n${lines.join("\n")}\n\n缺字幕或缺配音不会生成。确认无误才继续；要改就取消，回到上面改完再生成。${warn}`)) {
+      toast("已取消，没有生成草稿"); return;
+    }
+    const box=document.getElementById("injectResult");
+    box.className="note"; box.innerHTML=`<span class="spin"></span> 正在复制模板并注入（解密→注入→回加密）…`;
+    try{
+      const r=await post("/api/template/inject",{mode:"real",confirm:true,
+        id:S.draft.id, draft_name:S.draft.title||S.draft.id,
+        title:S.draft.big_title||"", subtitle:S.draft.small_title||"",
+        subtitles:subs, voice_path:S.draft.voice_path||"", voice_dur:S.draft.voice_dur||0,
+        xvideo_clips:(S.draft.xvideo_clips||[]), mg_clips:(S.draft.mg_clips||[])});
+      if(r.ok){ box.className="ok";
+        const b=r.stats||{};
+        const placedWarning=sourceReminder((b.placed_indices||[]).map(i=>S.draft.xvideo_clips[i]));
+        const bgmLine=b.bgm_tracks?`BGM 已按配音时长铺到 <b>${b.bgm_duration_sec}s</b>${b.sfx_kept?`（另保留 ${b.sfx_kept} 条模板音效）`:""}<br>`:"";
+        box.innerHTML=`${placedWarning?"<p class=warn-t>本次铺片"+placedWarning+"</p>":""}已生成剪映草稿：<b>${esc(r.draft_name)}</b><br>统计：${JSON.stringify(b)}<br>${bgmLine}路径：<span class="mono">${esc(r.draft_dir)}</span> <button class="ghost" data-copy="${esc(r.draft_dir)}" style="padding:2px 8px;margin-left:6px">复制路径</button><br>去剪映草稿箱打开它，微调后导出。没推进去或想自己核对，就按这个路径进文件夹找。`;
+        bindCopyButtons(box); toast("剪映草稿已生成"); }
+      else { box.className="err"; box.innerHTML=`生成失败：${esc(r.error||"未知错误")}`; toast("生成失败"); }
+    }catch(e){ box.className="err"; box.innerHTML=`请求失败：${esc(e.message)}`; }
+  };
+  const cp=document.getElementById("copyPack"); if(cp) cp.onclick=()=>{
+    copy(packText()).then(()=>toast("正文已复制（含话题，# 前带空格）")).catch(e=>toast(e.message));};
+  const cbl=document.getElementById("copyBodyLine"); if(cbl) cbl.onclick=()=>{
+    copy(packText()).then(()=>toast("这一行正文已复制（含话题）")).catch(e=>toast(e.message));};
+  const cshort=document.getElementById("copyShort"); if(cshort) cshort.onclick=()=>{
+    copy(shortText()).then(()=>toast("短标题已复制")).catch(e=>toast(e.message));};
+  const pg=document.getElementById("publishGo"); if(pg) pg.onclick=publishGo;
+  const co=document.getElementById("channelsOpen"); if(co) co.onclick=()=>{ if(openChannels()===true) toast("视频号发布页已打开"); };
+  const afg=document.getElementById("autoFillGo"); if(afg) afg.onclick=autoFillStart;
+
+  if(S.step===9)refreshPublishMedia();
+  const md=document.getElementById("markDone"); if(md) md.onclick=async()=>{
+    try{
+      await togglePublished(S.draft.id); render();
+    }catch(e){ toast("状态没改成功："+e.message); }};
+  const tb=document.getElementById("topicsBig"); if(tb) tb.onclick=()=>{
+    const base=(S.cfg?.topics_base||["AI","人工智能","黑科技"]);
+    const el=document.getElementById("topicsInput");
+    if(!el) return;
+    el.value=cleanTopics(base.join(" ")).join(" ");
+    S.draft.topics=cleanTopics(el.value);
+    updatePublishPreview(); saveSoon(); toast("已填入通用大词，可继续手动补实体名");};
+  // 预览必须和「复制提示词」点下去的内容完全一致，都用 yanggePrompt() 按当前步骤选模板；
+  // 旧版这里写死走 /api/yangge/prompt，第05步画面标题页看到的其实是发布包提示词。
+  const pv=document.getElementById("yanggePreview"); if(pv) pv.textContent=yanggePrompt();
+  // 发布包「编辑标题和话题」面板：记住展开状态，别让 render() 把它折叠、
+  // 否则用户正在填的话题框连同焦点一起消失，后面输入/粘贴都落在没有焦点的页面上。
+  const pubEdit=document.getElementById("pubEditBox"); if(pubEdit){
+    pubEdit.ontoggle=()=>{ S.pubEditOpen=pubEdit.open; };
+  }
+  const kbBox=document.getElementById("kbBox"); if(kbBox){
+    kbBox.ontoggle=()=>{ S.kb.open=kbBox.open; };
+    const g=document.getElementById("kbGo"); if(g) g.onclick=kbSearch;
+    const l=document.getElementById("kbList"); if(l) l.onclick=kbList;
+    const a=document.getElementById("kbArchive"); if(a) a.onclick=kbArchive;
+    const q=document.getElementById("kbQ"); if(q) q.onkeydown=e=>{ if(e.key==="Enter"){e.preventDefault();kbSearch();} };
+    kbPaint();
+    api("/api/kb/status").then(r=>{ if(!S.kb.stat&&r.ok) S.kb.stat=`已接通 · 共 ${r.notes} 篇笔记`; kbPaint(); }).catch(()=>{});
+  }
+  bindCopyButtons(document.getElementById("view"));
+  bindVoiceNames(document.getElementById("view"));
+  if(S.step===1){syncVoiceButtons();pollVoice()}
+  updateSubStat(); maybeAutoAI();
+}
+// 视频号正文：长标题 + 话题串（一整行）。每个 # 前留一个空格，平台才认得出标签。
+function packText(){
+  const lt=String(S.draft?.long_title||"").trim();
+  const tags=publishTopics().map(t=>" #"+t).join("");
+  return (lt+tags).trim();
+}
+function shortText(){ return cleanShort(S.draft?.short_title||""); }
+function packListText(){
+  return "长标题：\n"+(S.draft?.long_title||"")+"\n\n短标题：\n"+shortText()+
+         "\n\n话题："+publishTopics().map(t=>" #"+t).join("").trim();
+}
+function openCfgDrawer(){
+  const d=document.getElementById("cfgDrawer"), m=document.getElementById("cfgMask");
+  if(!d||!m) return;
+  bindCfg(); d.classList.add("on"); m.classList.add("on");
+}
+function closeCfgDrawer(){
+  const d=document.getElementById("cfgDrawer"), m=document.getElementById("cfgMask");
+  if(!d||!m) return;
+  d.classList.remove("on"); m.classList.remove("on");
+}
+function toggleCfgDrawer(){
+  const d=document.getElementById("cfgDrawer");
+  if(d && d.classList.contains("on")) closeCfgDrawer(); else openCfgDrawer();
+}
+function openChannels(){
+  // 和AI生成一样：开窗必须留在点击/快捷键的同步调用栈里，await 之后会被 Chrome 拦掉
+  const url=S.cfg?.channels_url||"";
+  if(!url){ toast("还没填视频号发布页地址，去左侧「设置」里填"); openCfgDrawer(); return "no-url"; }
+  const w=window.open(url,"_blank");
+  if(!w){ return "blocked"; }
+  w.opener=null; return true;
+}
+function publishGo(){
+  // 同一个坑：先复制（同步、页面还聚焦）再开窗，顺序反了剪贴板就写不进去
+  const st=copySync(packText());
+  const r=openChannels();
+  if(r==="no-url") return;
+  const msg=r===true
+    ?"发布正文已复制，粘贴到刚打开的视频号描述栏；短标题用旁边按钮单独复制"
+    :"发布正文已复制，新标签被拦截，点「打开发布页」重试";
+  if(st.ok===true) toast(msg);
+  else st.done.then(ok=>toast(ok?msg:"复制失败，点「复制正文」手动复制一次"));
+}
+// 视频号一键填表：工作台专用浏览器，首次扫码，后续免登；只填不发布
+
+async function refreshPublishMedia(){
+  const box=document.getElementById("publishMediaState"), input=document.getElementById("publishCover");
+  if(!box||!S.draft)return;
+  try{const data=await api("/news/load?id="+encodeURIComponent(S.draft.id));
+    if(document.getElementById("publishMediaState")!==box)return;
+    box.title=data.plan?.lastPath||"";
+    box.textContent=(box.title.split(/[\\/]/).pop()||"未导出 MP4")+"  ·  "+(S.draft.cover_name||"未选封面");
+  }catch(e){box.textContent="无法检查成片："+e.message;}
+  if(input)input.onchange=async()=>{
+    const file=input.files[0];if(!file)return;
+    try{const res=await fetch("/news/upload?id="+encodeURIComponent(S.draft.id)+"&name="+encodeURIComponent(file.name),{method:"POST",body:file});
+      const data=await res.json();if(!res.ok||data.error)throw Error(data.error||"上传失败");
+      S.draft.cover_file=data.file;S.draft.cover_name=file.name;await saveDraft();refreshPublishMedia();toast("封面已加入本期");
+    }catch(e){toast("封面保存失败："+e.message);}
+  };
+}
+async function autoFillStart(){
+  const btn=$("#autoFillGo"),draft=S.draft;
+  btn.disabled=true;
+  try{
+    if(!await saveDraft())return;
+    if(!btn.isConnected||draft!==S.draft)return;
+    const r=await post("/api/channel/start",{id:draft.id,body:packText(),short:shortText(),cover:draft.cover_file||""});
+    toast(r.ok?"请在视频号检查后手动发布":r.error||"启动失败");
+  }catch(e){toast(e.message)}finally{btn.disabled=false}
+}
+
+function yanggePrompt(){
+  // 两套提示词各管各的：第05步画面标题只出画面两行大字/小字；第10步发布包才出长短标题+话题。
+  // 以前两步共用 yangge_prompt，画面标题那页复制出去的是发布包内容，这是错的。
+  const base=(S.cfg?.title_ai_prompt||"基于口播文案生成标题：{script}");
+  return base.replace("{script}",S.draft?.script||"")+"\n\n请一次给出画面主标题、画面副标题、发布长标题、发布短标题和话题五项。标题必须忠于文稿。";
+}
+function yangge(open){
+  let url="";
+  if(open){
+    url=S.cfg.yangge_url||"";
+    if(!url){ toast("还没填 AI生成 页面链接，去左侧「设置」里填"); openCfgDrawer(); return; }
+  }
+  // 旧版是先开窗、再等接口、最后 await 复制：新标签抢焦点后剪贴板写入必失败，
+  // 而失败又被吞掉，页面照样显示「提示词已复制」。现在复制排在开窗之前且是同步的。
+  const st=copySync(yanggePrompt());
+  const w=open?window.open(url,"_blank"):null;
+  if(w) w.opener=null;
+  if(open && !w){ toast("新标签被浏览器拦截了，请允许本站弹窗；提示词已复制"); return; }
+  const msg=w?"提示词已复制，粘贴到刚打开的 AI 生成页面即可":"提示词已复制";
+  if(st.ok===true) toast(msg);
+  else st.done.then(ok=>toast(ok?msg:"复制失败，点「复制提示词」手动复制一次"));
+}
+const COVER_PROMPT_DEFAULT = "根据下面的文案，帮我生成一份短视频的封面";
+function coverPromptText(){
+  const el=document.getElementById("c_cover_tpl");
+  const tpl=String(el?el.value:(S.cfg?.cover_prompt||COVER_PROMPT_DEFAULT)).trim();
+  const script=S.draft?.script||"";
+  if(!tpl) return script;
+  return tpl.includes("{script}") ? tpl.replace("{script}",script) : tpl+"\n\n"+script;
+}
+function cover(open){
+  let url="";
+  if(open){
+    url=String(S.cfg.cover_url||"").trim();
+    if(!url){openCfgDrawer();$("#c_cover_url").focus();return}
+  }
+  // 跟AI生成跳转同一条铁律：先同步复制，再开窗；失败必须真报错。
+  const st=copySync(coverPromptText());
+  const w=open?window.open(url,"_blank"):null;
+  if(w) w.opener=null;
+  if(open && !w){ toast("新标签被浏览器拦截了，请允许本站弹窗；提示词已复制"); return; }
+  const msg=w?"提示词已复制，粘贴到刚打开的生封面页面即可":"提示词已复制";
+  if(st.ok===true) toast(msg);
+  else st.done.then(ok=>toast(ok?msg:"复制失败，点「只复制提示词」手动复制一次"));
+}
+function syncVoiceButtons(){
+  const running=S.voiceState?.state==="running";
+  const sv=document.getElementById("startVoice"), cv=document.getElementById("cancelVoice");
+  const text=S.draft?.voice_confirmed_text;
+  const ready=!!text&&text===$("#ttsEdit")?.value;
+  if(sv){sv.disabled=running||!ready||S.aiBusyTts;sv.title=ready?"":"请先确认配音稿"}
+  const preview=$("#confirmedVoice");
+  if(preview){preview.hidden=!ready;preview.querySelector("div").textContent=ready?text:""}
+  if($("#confirmVoice")){$("#confirmVoice").disabled=ready||running||S.aiBusyTts;$("#confirmVoice").textContent=ready?"已确认":"确认配音稿"}
+  if(cv) cv.disabled=!running;
+}
+async function pollVoice(){
+  try{
+    const draft=S.draft, boxBefore=$("#voiceResult");
+    const r=await api("/api/voice/status?id="+encodeURIComponent(draft.id));
+    if(draft!==S.draft||!boxBefore?.isConnected)return;
+    const started=S.voiceState?.state==="running";
+    S.voiceState=r;
+    syncVoiceButtons();
+    const box=document.getElementById("voiceResult");
+    if(box){
+      if(r.state==="running") box.innerHTML=`<div class="busy"><span class="spin"></span>${esc(r.message)}</div>`;
+      else if(r.state==="cancelled") box.innerHTML=`<div class="note">${esc(r.message||"已取消本次配音合成")}，没有写入新的配音。点「生成配音」可重新开始。</div>`;
+      else if(r.state==="done"&&(started||!draft.voice_path||draft.voice_path===r.result.merged_path)){
+        draft.voice_path=r.result.merged_path; draft.voice_dur=r.result.total_duration||0;
+        box.innerHTML=voiceBlock(r.result.merged_path, r.result.out_dir,
+                                 r.result.total_segments, r.result.profile?.name);
+      }
+      else if(r.state==="error") box.innerHTML=`<div class="err">${esc(r.message)}<br>点上面「生成配音」重跑一次即可。</div>`;
+      else if(S.draft?.voice_path){
+        // 服务重启后状态表会清空，但路径已存进草稿：照样把位置和试听给出来
+        box.innerHTML=voiceBlock(S.draft.voice_path, "", "", "已从草稿恢复");
+      }
+      bindCopyButtons(box);
+      bindVoiceNames(box);
+    }
+    if(r.state==="running" && S.step===1) setTimeout(pollVoice,3000);
+  }catch(e){}
+}
+async function loadReport(refresh){
+  try{ S.report=await api("/api/template/report"+(refresh?"?refresh=1":"")); return S.report; }
+  catch(e){ S.report={error:e.message}; return S.report; }
+}
+function bindCfg(){
+  const form=$("#cfgForm");
+  if(form.dataset.bound)return;
+  form.dataset.bound="1";
+  const c=S.cfg, ai=c.ai_fallback||{};
+  const field=(key,title,type="text",hint="")=>{
+    const value=key.startsWith("ai.")?ai[key.slice(3)]:c[key];
+    const attrs=' data-key="'+key+'" id="c_'+key+'"';
+    let input;
+    if(type==="textarea")input='<textarea rows="4"'+attrs+'>'+esc(value)+'</textarea>';
+    else if(type==="checkbox")input='<input type="checkbox" style="width:auto"'+attrs+(value?' checked':'')+'>';
+    else input='<input type="'+type+'"'+attrs+' value="'+esc(type==="password"?"":value)+'" placeholder="'+esc(hint)+'"'+
+      (key==="voice_profile_name"?' list="voices"':'')+(type==="number"?' min="1"':'')+'>';
+    return '<label>'+title+input+'</label>';
+  };
+  const group=(name,body,open=false)=>'<details'+(open?' open':'')+'><summary>'+name+'</summary><div>'+body+'</div></details>';
+  const check=(kind,title,url)=>'<div class="tools"><button data-check="'+kind+'">'+title+'</button><a href="'+url+'" target="_blank" rel="noopener noreferrer">官方下载 ↗</a></div><output id="'+kind+'Result"></output>';
+  form.innerHTML=group("网页与跳转",
+    field("yangge_url","外援 AI · 标题生成","url","https://…")+
+    field("cover_url","封面生成","url","https://…")+
+    field("channels_url","视频号发布页","url","https://…"),true)+
+  group("配音与本地分段",
+    field("voicebox_url","Voicebox 地址","text","http://127.0.0.1:17493")+
+    check("voicebox","检测并读取音色","https://github.com/jamiepine/voicebox/releases")+
+    field("voice_profile_name","音色","text","检测后选择或填写名称")+'<datalist id="voices"></datalist>'+
+    field("voice_model_size","Qwen 模型规格")+field("voice_soft_limit","配音字数上限","number")+
+    field("bonsai_url","Bonsai 地址","text","http://127.0.0.1:18080")+
+    check("bonsai","检测模型","https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF")+
+    field("bonsai_home","离线模型目录（可选）"))+
+  group("提示词与字幕",
+    field("screen_title_prompt","画面标题 · {script} 代表文稿","textarea")+
+    field("yangge_prompt","发布文案","textarea")+field("title_ai_prompt","起标题","textarea")+
+    field("subtitle_max_chars","字幕每行字数","number"))+
+  group("连接 Agent",'<textarea readonly id="agentGuide" rows="8" aria-label="Agent 提示词"></textarea><button id="copyAgent">复制连接提示词</button>')+
+  group("在线 AI",'<button data-model-settings>按功能配置 API</button>'+field("ai.base_url","OpenAI 兼容服务地址","url")+
+    field("ai.api_key","API Key","password",ai.has_key?"已设置，留空保留原密钥":"仅保存到本机")+
+    field("ai.model","模型名")+field("ai_auto_run","进入步骤时自动运行 AI","checkbox"))+
+  group("本地工具与知识库",field("obsidian_vault","Obsidian 知识库根目录")+field("obsidian_write_dir","归档子目录","text","工作台归档")+
+    field("obsidian_write_enabled","允许归档成稿到 Obsidian","checkbox")+
+    field("xvideo_cli","视频下载器 CLI")+field("xvideo_gui","视频下载器应用"))+
+  '<footer><button class="primary" id="saveCfg">保存设置</button><output id="cfgResult"></output></footer>';
+  form.oninput=e=>{
+    $("#cfgResult").textContent="";
+    if(e.target.id==="c_voicebox_url"){
+      $("#voiceboxResult").textContent="";$("#voices").replaceChildren();
+    }
+    if(e.target.id==="c_bonsai_url")$("#bonsaiResult").textContent="";
+  };
+  for(const btn of form.querySelectorAll("[data-check]"))btn.onclick=async()=>{
+    const kind=btn.dataset.check, out=$("#"+kind+"Result");
+    btn.disabled=true;out.textContent="正在连接…";
+    try{
+      const {names}=await post("/api/services/check",{kind,url:$("#c_"+kind+"_url").value.trim()});
+      if(kind==="voicebox")$("#voices").replaceChildren(...names.map(n=>new Option(n,n)));
+      out.textContent=kind==="voicebox"?"已连接 · "+names.length+" 个音色":names.join("、");
+    }catch(e){out.textContent=e.message}finally{btn.disabled=false}
+  };
+  const guide=$("#agentGuide");
+  guide.value=`请作为本地助手连接 TOMOAI Video Studio。当前工作台地址为 ${location.origin}。先在本机找到对应目录的 studio_cli.py，阅读 README.md 和 AGENTS.md（如有）。找不到时向我询问目录，不要重复安装。项目地址 https://github.com/NEKOINEKOI/tomoai-video-studio 。
+在该目录运行 python studio_cli.py tools，确认连接本项目实例。运行 python studio_cli.py drafts 仅读取草稿列表。成功后告诉我已连接，等我指定任务。
+制作时由你整理内容，用 UTF-8 JSON 和 python studio_cli.py apply --file episode.json 新建草稿。更新已有稿先用 get 核对 ID，再加 --id 只写要改的字段。可填 script、tts_text、subtitle_lines、big_title、small_title、long_title、short_title、topics。可用 cover-prompt 获取封面提示词，cover 导入已有图片。写完用 get 核对并返回草稿 ID。
+未经我确认不要删除或覆盖已有内容、调用付费服务、读取密钥、上传素材或发布。`;
+  $("#copyAgent").onclick=async()=>{
+    try{await copy(guide.value);$("#cfgResult").textContent="已复制"}
+    catch{guide.select();$("#cfgResult").textContent="请按 Ctrl+C 复制"}
+  };
+  $("#saveCfg").onclick=async()=>{
+    const cfg={ai_fallback:{}};
+    for(const el of form.querySelectorAll("[data-key]")){
+      const key=el.dataset.key;
+      if(!el.checkValidity()){el.closest("details").open=true;el.reportValidity();return}
+      if(key==="ai.api_key"&&!el.value)continue;
+      const target=key.startsWith("ai.")?cfg.ai_fallback:cfg;
+      target[key.split(".").pop()]=el.type==="checkbox"?el.checked:el.type==="number"?+el.value:el.value.trim();
+    }
+    cfg.ai_fallback.enabled=!!cfg.ai_fallback.base_url;
+    if(cfg.ai_fallback.base_url && cfg.ai_fallback.base_url!==(S.cfg.ai_fallback?.base_url||"") &&
+       (S.cfg.ai_fallback?.has_key||S.cfg.agnes_key_file)&&!cfg.ai_fallback.api_key){
+      $("#cfgResult").textContent="切换服务时请填写新密钥，或先清空服务地址";
+      return;
+    }
+    try{
+      const oldVault=S.cfg.obsidian_vault;
+      S.cfg=await post("/api/config",cfg);
+      if(oldVault!==S.cfg.obsidian_vault)S.kb={open:true,q:"",items:[],stat:"",full:null};
+      const key=document.getElementById("c_ai.api_key");
+      key.value="";key.placeholder=S.cfg.ai_fallback.has_key?"已设置，留空保留原密钥":"仅保存到本机";
+      $("#cfgResult").textContent="已保存";
+      render();
+    }catch(e){$("#cfgResult").textContent=e.message}
+  };
+}
+(async function init(){
+  try{
+    S.cfg=await api("/api/config");
+    
+    await loadList();
+    if(S.dlist.length) await loadDraft(S.dlist[0].id);
+    else { S.draft=await post("/api/drafts",{}); await loadList(); render(); }
+  }catch(e){ toast("初始化失败："+e.message); }
+  $("#newDraft").onclick=async()=>{ S.draft=await post("/api/drafts",{}); S.analysis=null;S.step=10;await loadList();render(); };
+  $("#openCfg").onclick=()=>toggleCfgDrawer();
+  $("#closeCfg").onclick=closeCfgDrawer;
+  $("#cfgMask").onclick=closeCfgDrawer;
+  // 快捷键只在对应步骤生效，避免干扰大编辑器里的正常输入
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"){ closeCfgDrawer(); }
+
+  });
+})();
+</script>
+<script src="/about.js"></script>
+<script src="/model-settings.js"></script>
+</body>
+</html>

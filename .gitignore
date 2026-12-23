@@ -1,0 +1,27 @@
+# Only reviewed source files belong in a public checkout.
+/*
+!/.gitignore
+!/README.md
+!/config.example.json
+!/index.html
+!/news.html
+!/server.py
+!/news.py
+!/core.py
+!/chapters.py
+!/integrations.py
+!/channel_publish.py
+!/studio_cli.py
+!/mcp_server.py
+!/xvideo_desktop.ps1
+!/share.py
+!/model_routes.py
+!/model-settings.js
+!/LICENSE.txt
+!/about.js
+!/wechat-public-account.png
+!/tomo.svg
+!/tomoai.svg
+!/video-channel.png
+!/AGENTS.md
+!/start.bat

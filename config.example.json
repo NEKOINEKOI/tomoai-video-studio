@@ -1,0 +1,28 @@
+{
+  "old_project_root": "",
+  "jianying_drafts_root": "",
+  "template_name": "",
+  "voicebox_db": "",
+  "voice_profile_name": "",
+  "voice_model_size": "1.7B",
+  "voice_soft_limit": 1500,
+  "subtitle_max_chars": 15,
+  "ai_auto_run": false,
+  "obsidian_write_enabled": false,
+  "yangge_url": "",
+  "channels_url": "",
+  "cover_url": "",
+  "yangge_prompt": "请根据文稿给出短视频标题。仅输出 JSON 对象，包含 big_title（最多14字）、small_title（最多20字）、long_title（30至50字）、short_title（10字内无标点）、topics（最多8个话题的字符串数组）。\n{script}",
+  "ai_fallback": {
+    "enabled": false,
+    "base_url": "",
+    "model": ""
+  },
+  "voicebox_url": "",
+  "bonsai_home": "",
+  "bonsai_url": "",
+  "xvideo_cli": "",
+  "xvideo_gui": "",
+  "voicebox_exe": "",
+  "subtitle_rules": []
+}
